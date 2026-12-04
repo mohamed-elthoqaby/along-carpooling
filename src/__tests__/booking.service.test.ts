@@ -94,6 +94,34 @@ describe("Booking & Standby Engine (src/services/booking.service.ts)", () => {
     ).rejects.toThrow("Drivers cannot book their own rides");
   });
 
+  it("blocks booking when requested luggage exceeds remaining trunk capacity", async () => {
+    const db = {
+      $transaction: vi.fn(async (cb) =>
+        cb({
+          ride: {
+            findUnique: vi.fn(async () => ({
+              id: "ride-1",
+              driverId: "driver-1",
+              status: RideStatus.OPEN,
+              availableSeats: 2,
+              price: 95,
+              instantBooking: true,
+              maxLuggageUnits: 4,
+            })),
+          },
+          booking: {
+            findMany: vi.fn(async () => [{ luggageUnits: 3 }]),
+            create: vi.fn(),
+          },
+        })
+      ),
+    } as unknown as PrismaClient;
+
+    await expect(
+      requestBooking("passenger-1", "ride-1", 1, "MEDIUM", db)
+    ).rejects.toThrow(/Exceeds trunk capacity/);
+  });
+
   it("driver approving PENDING booking decrements seats and marks SIMULATED_PAID", async () => {
     const rideUpdate = vi.fn(async () => ({}));
     const db = {

@@ -92,9 +92,14 @@ export async function createRide(
     }
   }
 
-  const amenities = Array.isArray(data.amenities) ? data.amenities : [];
+  const rawAmenities = Array.isArray(data.amenities) ? data.amenities : [];
   const instantBooking =
-    Boolean(data.instantBooking) || amenities.includes("Instant booking");
+    typeof data.instantBooking === "boolean"
+      ? data.instantBooking
+      : rawAmenities.includes("Instant booking");
+  const amenities = instantBooking
+    ? Array.from(new Set([...rawAmenities, "Instant booking"]))
+    : rawAmenities.filter((a) => a !== "Instant booking");
 
   const originH3Index = getH3Index(data.originLat, data.originLng);
   const estimatedArrival = data.estimatedArrivalTime

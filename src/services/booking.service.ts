@@ -7,7 +7,11 @@ import {
   StandbyStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getLuggageUnits, LuggageSizeType } from "@/lib/luggage";
+import {
+  evaluateLuggageFit,
+  getLuggageUnits,
+  LuggageSizeType,
+} from "@/lib/luggage";
 import { ServiceError } from "@/services/ride.service";
 
 interface LockedRideRow {
@@ -17,6 +21,7 @@ interface LockedRideRow {
   price: number;
   status: RideStatus;
   instantBooking: boolean;
+  maxLuggageUnits?: number;
 }
 
 async function lockRideForUpdate(
@@ -28,7 +33,7 @@ async function lockRideForUpdate(
 ): Promise<LockedRideRow | null> {
   if (typeof (tx as PrismaClient).$queryRaw === "function") {
     const rows = await (tx as PrismaClient).$queryRaw<LockedRideRow[]>`
-      SELECT "id", "driverId", "availableSeats", "price", "status", "instantBooking"
+      SELECT "id", "driverId", "availableSeats", "price", "status", "instantBooking", "maxLuggageUnits"
       FROM "Ride"
       WHERE "id" = ${rideId}
       FOR UPDATE
@@ -44,7 +49,23 @@ async function lockRideForUpdate(
     price: ride.price,
     status: ride.status,
     instantBooking: ride.instantBooking,
+    maxLuggageUnits: ride.maxLuggageUnits,
   };
+}
+
+async function getConfirmedLuggageUnits(
+  tx: Omit<
+    PrismaClient,
+    "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends"
+  >,
+  rideId: string
+): Promise<number> {
+  if (!tx.booking || typeof tx.booking.findMany !== "function") return 0;
+  const confirmed = await tx.booking.findMany({
+    where: { rideId, status: BookingStatus.CONFIRMED },
+    select: { luggageUnits: true },
+  });
+  return confirmed.reduce((sum, b) => sum + (b.luggageUnits ?? 0), 0);
 }
 
 async function ensureTripChatRoom(
@@ -135,7 +156,19 @@ export async function requestBooking(
       throw new ServiceError("Not enough available seats", 409);
     }
 
-    const luggageUnits = getLuggageUnits(luggageSize);
+    const luggageUnits = getLuggageUnits(luggageSize) * seatsRequested;
+    if (luggageUnits > 0 && typeof ride.maxLuggageUnits === "number") {
+      const usedUnits = await getConfirmedLuggageUnits(tx, rideId);
+      const fit = evaluateLuggageFit(
+        usedUnits,
+        luggageUnits,
+        ride.maxLuggageUnits
+      );
+      if (fit.status === "EXCEEDS_CAPACITY") {
+        throw new ServiceError(fit.message, 400);
+      }
+    }
+
     const totalFare = ride.price * seatsRequested;
     const isInstant = Boolean(ride.instantBooking);
 
@@ -211,6 +244,16 @@ export async function respondToBooking(
 
     if (currentSeats < booking.seatsRequested) {
       throw new ServiceError("Not enough available seats", 409);
+    }
+
+    const reqUnits = booking.luggageUnits ?? 0;
+    const maxUnits = lockedRide?.maxLuggageUnits ?? booking.ride.maxLuggageUnits;
+    if (reqUnits > 0 && typeof maxUnits === "number") {
+      const usedUnits = await getConfirmedLuggageUnits(tx, booking.rideId);
+      const fit = evaluateLuggageFit(usedUnits, reqUnits, maxUnits);
+      if (fit.status === "EXCEEDS_CAPACITY") {
+        throw new ServiceError(fit.message, 409);
+      }
     }
 
     await tx.ride.update({

@@ -45,6 +45,18 @@ describe("Ride Service (src/services/ride.service.ts)", () => {
     expect(db.ride.create).toHaveBeenCalledTimes(1);
   });
 
+  it("respects instantBooking: false even if amenities contains 'Instant booking'", async () => {
+    const db = createMockDb();
+    const ride = await createRide(
+      "driver-1",
+      { ...validInput, instantBooking: false, amenities: ["AC", "Instant booking"] },
+      db
+    );
+
+    expect(ride.instantBooking).toBe(false);
+    expect(ride.amenities).toEqual(["AC"]);
+  });
+
   it("rejects seats exceeding vehicle maxPassengerSeats", async () => {
     const db = createMockDb();
     await expect(

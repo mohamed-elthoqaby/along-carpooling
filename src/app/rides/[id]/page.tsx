@@ -14,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { AlongMap } from "@/components/map/AlongMap";
+import { useAppShell } from "@/components/shell/AppShell";
 import type { LuggageFitResult, LuggageSizeType } from "@/lib/luggage";
 
 interface RideDetail {
@@ -62,6 +63,14 @@ interface RideDetail {
       reviewer: { id: string; name: string };
     }>;
   };
+  reviews?: Array<{
+    id: string;
+    reviewerId: string;
+    rating: number;
+    tags: string[];
+    comment: string;
+    reviewer: { id: string; name: string };
+  }>;
 }
 
 const LUGGAGE_OPTIONS: Array<{
@@ -87,8 +96,9 @@ const REVIEW_TAGS = [
 function RideDetailsContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { user } = useAppShell();
   const [ride, setRide] = useState<RideDetail | null>(null);
-  const [seatsRequested, setSeatsRequested] = useState(1);
+  const [seatsInput, setSeatsInput] = useState("1");
   const [luggageSize, setLuggageSize] = useState<LuggageSizeType>("SMALL");
   const [luggageFit, setLuggageFit] = useState<LuggageFitResult | null>(null);
 
@@ -101,6 +111,17 @@ function RideDetailsContent() {
   const [comment, setComment] = useState("");
   const [reviewMsg, setReviewMsg] = useState("");
   const [reviewErr, setReviewErr] = useState("");
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  const parsedSeats = Number(seatsInput);
+  const validSeats =
+    seatsInput.trim() !== "" &&
+    Number.isInteger(parsedSeats) &&
+    parsedSeats >= 1
+      ? parsedSeats
+      : null;
+  const seatsRequested = validSeats ?? 1;
 
   const loadRide = useCallback(async () => {
     const res = await fetch(`/api/rides/${id}`);
@@ -114,20 +135,27 @@ function RideDetailsContent() {
     loadRide();
   }, [loadRide]);
 
-  // Live Smart Luggage Fit Check
+  // Live Smart Luggage Fit Check with AbortController & valid seat guard
   useEffect(() => {
-    if (!ride) return;
+    if (!ride || validSeats === null) return;
+    const controller = new AbortController();
+
     fetch(`/api/rides/${id}/luggage-check`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ luggageSize, seatsRequested }),
+      body: JSON.stringify({ luggageSize, seatsRequested: validSeats }),
+      signal: controller.signal,
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (data?.fit) setLuggageFit(data.fit);
+        if (!controller.signal.aborted && data?.fit) {
+          setLuggageFit(data.fit);
+        }
       })
       .catch(() => {});
-  }, [id, ride, luggageSize, seatsRequested]);
+
+    return () => controller.abort();
+  }, [id, ride, luggageSize, validSeats]);
 
   async function handleBook(e: FormEvent) {
     e.preventDefault();
@@ -210,24 +238,35 @@ function RideDetailsContent() {
     e.preventDefault();
     setReviewErr("");
     setReviewMsg("");
-    const res = await fetch("/api/reviews", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        rideId: id,
-        rating,
-        tags: selectedTags,
-        comment,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setReviewErr(data.error || "Could not submit review");
-      return;
+    setSubmittingReview(true);
+    try {
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rideId: id,
+          rating,
+          tags: selectedTags,
+          comment,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 409) {
+          setReviewSubmitted(true);
+        }
+        setReviewErr(data.error || "Could not submit review");
+        return;
+      }
+      setReviewSubmitted(true);
+      setReviewMsg(
+        "Review published! Thank you for helping the Along community."
+      );
+      setComment("");
+      await loadRide();
+    } finally {
+      setSubmittingReview(false);
     }
-    setReviewMsg("Review published! Thank you for helping the Along community.");
-    setComment("");
-    loadRide();
   }
 
   if (!ride) {
@@ -239,6 +278,15 @@ function RideDetailsContent() {
   }
 
   const isFull = ride.availableSeats <= 0;
+  const hasAlreadyReviewed =
+    reviewSubmitted ||
+    Boolean(
+      user &&
+        (ride.reviews?.some(
+          (r) => r.reviewerId === user.id || r.reviewer?.id === user.id
+        ) ||
+          ride.driver.reviewsReceived.some((r) => r.reviewer?.id === user.id))
+    );
 
   return (
     <div className="space-y-6">
@@ -406,8 +454,16 @@ function RideDetailsContent() {
                   type="number"
                   min={1}
                   max={Math.max(1, ride.availableSeats || 3)}
-                  value={seatsRequested}
-                  onChange={(e) => setSeatsRequested(Number(e.target.value))}
+                  value={seatsInput}
+                  onChange={(e) => setSeatsInput(e.target.value)}
+                  onBlur={() => {
+                    const maxAllowed = Math.max(1, ride.availableSeats || 3);
+                    const clamped = Math.min(
+                      maxAllowed,
+                      Math.max(1, Math.trunc(Number(seatsInput)) || 1)
+                    );
+                    setSeatsInput(String(clamped));
+                  }}
                   className="mt-1 w-28 rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm font-semibold"
                 />
               </div>
@@ -473,11 +529,15 @@ function RideDetailsContent() {
                 <div className="space-y-2.5 pt-1">
                   <button
                     type="submit"
-                    disabled={submitting}
-                    className="along-btn-primary w-full py-3 text-[15px]"
+                    disabled={
+                      submitting || luggageFit?.status === "EXCEEDS_CAPACITY"
+                    }
+                    className="along-btn-primary w-full py-3 text-[15px] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {submitting
                       ? "Processing..."
+                      : luggageFit?.status === "EXCEEDS_CAPACITY"
+                      ? "Exceeds Trunk Capacity — Choose Smaller Bag"
                       : ride.instantBooking
                       ? `Instant Book • ${ride.price * seatsRequested} EGP`
                       : `Request Seat • ${ride.price * seatsRequested} EGP`}
@@ -506,81 +566,93 @@ function RideDetailsContent() {
             </form>
           )}
 
-          {/* Review Form on Completed Rides */}
-          {ride.status === "COMPLETED" && (
-            <form onSubmit={handleReview} className="along-card p-5 space-y-4">
-              <h2 className="text-[18px] font-bold text-[#050412]">
-                Rate This Trip
-              </h2>
-              {reviewErr && (
-                <div className="rounded-[12px] bg-[#FEE2E2] p-2.5 text-sm text-[#DC2626]">
-                  {reviewErr}
+          {/* Review Form / Confirmation on Completed Rides */}
+          {ride.status === "COMPLETED" &&
+            (hasAlreadyReviewed ? (
+              <div className="along-card flex items-start gap-3 border border-[#86EFAC] bg-[#DCFCE7]/60 p-5">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#16A34A]" />
+                <div>
+                  <h2 className="text-base font-bold text-[#050412]">
+                    Review Submitted
+                  </h2>
+                  <p className="mt-1 text-sm text-[#166534]">
+                    {reviewMsg ||
+                      "Thank you! Your trip feedback has already been recorded for this ride."}
+                  </p>
                 </div>
-              )}
-              {reviewMsg && (
-                <div className="rounded-[12px] bg-[#DCFCE7] p-2.5 text-sm text-[#16A34A]">
-                  {reviewMsg}
-                </div>
-              )}
-
-              <div className="flex gap-2">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setRating(n)}
-                    className={`rounded-lg border px-3 py-1.5 text-sm font-bold ${
-                      rating >= n
-                        ? "border-[#F59E0B] bg-[#FEF3C7] text-[#D97706]"
-                        : "border-[#DCE3EE] text-[#5E6878]"
-                    }`}
-                  >
-                    {n}★
-                  </button>
-                ))}
               </div>
+            ) : (
+              <form onSubmit={handleReview} className="along-card p-5 space-y-4">
+                <h2 className="text-[18px] font-bold text-[#050412]">
+                  Rate This Trip
+                </h2>
+                {reviewErr && (
+                  <div className="rounded-[12px] bg-[#FEE2E2] p-2.5 text-sm text-[#DC2626]">
+                    {reviewErr}
+                  </div>
+                )}
 
-              <div className="flex flex-wrap gap-2">
-                {REVIEW_TAGS.map((tag) => {
-                  const active = selectedTags.includes(tag);
-                  return (
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((n) => (
                     <button
-                      key={tag}
+                      key={n}
                       type="button"
-                      onClick={() =>
-                        setSelectedTags((prev) =>
-                          active ? prev.filter((t) => t !== tag) : [...prev, tag]
-                        )
-                      }
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                        active
-                          ? "bg-[#1E90FF] text-white"
-                          : "bg-[#E9EEF5] text-[#5E6878]"
+                      onClick={() => setRating(n)}
+                      className={`rounded-lg border px-3 py-1.5 text-sm font-bold ${
+                        rating >= n
+                          ? "border-[#F59E0B] bg-[#FEF3C7] text-[#D97706]"
+                          : "border-[#DCE3EE] text-[#5E6878]"
                       }`}
                     >
-                      {tag}
+                      {n}★
                     </button>
-                  );
-                })}
-              </div>
+                  ))}
+                </div>
 
-              <textarea
-                required
-                rows={3}
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder="How was the ride?"
-                className="w-full rounded-[12px] border border-[#DCE3EE] p-3 text-sm focus:border-[#1E90FF] focus:outline-none"
-              />
+                <div className="flex flex-wrap gap-2">
+                  {REVIEW_TAGS.map((tag) => {
+                    const active = selectedTags.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() =>
+                          setSelectedTags((prev) =>
+                            active
+                              ? prev.filter((t) => t !== tag)
+                              : [...prev, tag]
+                          )
+                        }
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                          active
+                            ? "bg-[#1E90FF] text-white"
+                            : "bg-[#E9EEF5] text-[#5E6878]"
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
+                </div>
 
-              <button
-                type="submit"
-                className="along-btn-primary w-full py-2.5 text-sm"
-              >
-                Submit Review
-              </button>
-            </form>
-          )}
+                <textarea
+                  required
+                  rows={3}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="How was the ride?"
+                  className="w-full rounded-[12px] border border-[#DCE3EE] p-3 text-sm focus:border-[#1E90FF] focus:outline-none"
+                />
+
+                <button
+                  type="submit"
+                  disabled={submittingReview}
+                  className="along-btn-primary w-full py-2.5 text-sm"
+                >
+                  {submittingReview ? "Submitting..." : "Submit Review"}
+                </button>
+              </form>
+            ))}
         </div>
       </div>
 

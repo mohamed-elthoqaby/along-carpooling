@@ -129,8 +129,6 @@ const AlongMapInner = memo(function AlongMapInner({
   points = [],
   selectedRoute = null,
   onMapClick,
-  heightClass = "h-96",
-  borderless = false,
   showControls = true,
 }: AlongMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -485,13 +483,7 @@ const AlongMapInner = memo(function AlongMapInner({
   }, [points]);
 
   return (
-    <div
-      className={`relative w-full overflow-hidden ${
-        borderless
-          ? "h-full"
-          : `rounded-[16px] border border-[#DCE3EE] shadow-[0_2px_8px_rgba(5,4,18,0.06)] ${heightClass}`
-      }`}
-    >
+    <div className="relative h-full w-full overflow-hidden">
       <div ref={containerRef} className="h-full w-full" />
 
       {/* Crisp Light / Dark Vector Style Toggle */}

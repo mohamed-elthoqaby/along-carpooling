@@ -60,6 +60,7 @@ export default function ProfilePage() {
   const [kycMsg, setKycMsg] = useState("");
 
   // Vehicle Form
+  const [showVehicleForm, setShowVehicleForm] = useState(false);
   const [make, setMake] = useState("");
   const [model, setModel] = useState("");
   const [year, setYear] = useState(2023);
@@ -286,125 +287,161 @@ export default function ProfilePage() {
       </div>
 
       {/* Vehicles & Trunk Specs */}
-      <div className="along-card p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <CarFront className="h-5 w-5 text-[#1E90FF]" />
-          <h2 className="text-[18px] font-bold text-[#050412]">
-            My Vehicles & Trunk Specs ({user.vehicles.length})
-          </h2>
-        </div>
-
-        {user.vehicles.length > 0 && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {user.vehicles.map((v) => (
-              <div
-                key={v.id}
-                className="rounded-[12px] border border-[#DCE3EE] bg-[#F7F9FC] p-3.5 text-sm"
-              >
-                <p className="font-bold text-[#050412]">
-                  {v.color} {v.make} {v.model} ({v.year})
-                </p>
-                <p className="text-xs text-[#5E6878]">
-                  Plate: {v.plateNumber} • Max {v.maxPassengerSeats} seats
-                </p>
-                <p className="mt-1 text-xs text-[#1E90FF]">
-                  Trunk: {v.trunkDescription} ({v.maxLuggageUnits} units)
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <form
-          onSubmit={handleAddVehicle}
-          className="space-y-3 border-t border-[#E9EEF5] pt-4"
-        >
-          <p className="text-sm font-semibold text-[#050412]">
-            Register a Vehicle (to publish rides)
-          </p>
-          {vehicleMsg && (
-            <p className="text-xs font-semibold text-[#16A34A]">{vehicleMsg}</p>
-          )}
-          <div className="grid gap-3 sm:grid-cols-4">
-            <input
-              type="text"
-              required
-              placeholder="Make (Hyundai)"
-              value={make}
-              onChange={(e) => setMake(e.target.value)}
-              className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              required
-              placeholder="Model (Elantra)"
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
-            />
-            <input
-              type="number"
-              required
-              placeholder="Year"
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              required
-              placeholder="Color"
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-              className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-4">
-            <input
-              type="text"
-              required
-              placeholder="Plate Number"
-              value={plateNumber}
-              onChange={(e) => setPlateNumber(e.target.value)}
-              className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
-            />
-            <input
-              type="number"
-              min={1}
-              max={8}
-              required
-              placeholder="Max Seats"
-              value={maxPassengerSeats}
-              onChange={(e) => setMaxPassengerSeats(Number(e.target.value))}
-              className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              required
-              placeholder="Trunk Description"
-              value={trunkDescription}
-              onChange={(e) => setTrunkDescription(e.target.value)}
-              className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
-            />
-            <input
-              type="number"
-              min={0}
-              max={20}
-              required
-              placeholder="Max Luggage Units"
-              value={maxLuggageUnits}
-              onChange={(e) => setMaxLuggageUnits(Number(e.target.value))}
-              className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
-            />
+      {user.role === "PASSENGER" &&
+      user.vehicles.length === 0 &&
+      !showVehicleForm ? (
+        <div className="along-card flex flex-wrap items-center justify-between gap-3 p-5">
+          <div className="flex items-center gap-2.5">
+            <CarFront className="h-5 w-5 text-[#1E90FF]" />
+            <div>
+              <p className="text-sm font-bold text-[#050412]">
+                Want to drive & publish rides?
+              </p>
+              <p className="text-xs text-[#5E6878]">
+                Add a vehicle and trunk specs anytime to start offering seats.
+              </p>
+            </div>
           </div>
           <button
-            type="submit"
-            className="along-btn-primary px-5 py-2.5 text-xs"
+            type="button"
+            onClick={() => setShowVehicleForm(true)}
+            className="along-btn-secondary px-4 py-2 text-xs"
           >
-            Add Vehicle
+            Register a Vehicle
           </button>
-        </form>
-      </div>
+        </div>
+      ) : (
+        <div className="along-card p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CarFront className="h-5 w-5 text-[#1E90FF]" />
+              <h2 className="text-[18px] font-bold text-[#050412]">
+                My Vehicles & Trunk Specs ({user.vehicles.length})
+              </h2>
+            </div>
+            {user.role === "PASSENGER" && user.vehicles.length === 0 && (
+              <button
+                type="button"
+                onClick={() => setShowVehicleForm(false)}
+                className="text-xs font-semibold text-[#5E6878] hover:text-[#050412]"
+              >
+                Hide
+              </button>
+            )}
+          </div>
+
+          {user.vehicles.length > 0 && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {user.vehicles.map((v) => (
+                <div
+                  key={v.id}
+                  className="rounded-[12px] border border-[#DCE3EE] bg-[#F7F9FC] p-3.5 text-sm"
+                >
+                  <p className="font-bold text-[#050412]">
+                    {v.color} {v.make} {v.model} ({v.year})
+                  </p>
+                  <p className="text-xs text-[#5E6878]">
+                    Plate: {v.plateNumber} • Max {v.maxPassengerSeats} seats
+                  </p>
+                  <p className="mt-1 text-xs text-[#1E90FF]">
+                    Trunk: {v.trunkDescription} ({v.maxLuggageUnits} units)
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <form
+            onSubmit={handleAddVehicle}
+            className="space-y-3 border-t border-[#E9EEF5] pt-4"
+          >
+            <p className="text-sm font-semibold text-[#050412]">
+              Register a Vehicle (to publish rides)
+            </p>
+            {vehicleMsg && (
+              <p className="text-xs font-semibold text-[#16A34A]">{vehicleMsg}</p>
+            )}
+            <div className="grid gap-3 sm:grid-cols-4">
+              <input
+                type="text"
+                required
+                placeholder="Make (Hyundai)"
+                value={make}
+                onChange={(e) => setMake(e.target.value)}
+                className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Model (Elantra)"
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
+              />
+              <input
+                type="number"
+                required
+                placeholder="Year"
+                value={year}
+                onChange={(e) => setYear(Number(e.target.value))}
+                className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Color"
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+                className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-4">
+              <input
+                type="text"
+                required
+                placeholder="Plate Number"
+                value={plateNumber}
+                onChange={(e) => setPlateNumber(e.target.value)}
+                className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
+              />
+              <input
+                type="number"
+                min={1}
+                max={8}
+                required
+                placeholder="Max Seats"
+                value={maxPassengerSeats}
+                onChange={(e) => setMaxPassengerSeats(Number(e.target.value))}
+                className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Trunk Description"
+                value={trunkDescription}
+                onChange={(e) => setTrunkDescription(e.target.value)}
+                className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
+              />
+              <input
+                type="number"
+                min={0}
+                max={20}
+                required
+                placeholder="Max Luggage Units"
+                value={maxLuggageUnits}
+                onChange={(e) => setMaxLuggageUnits(Number(e.target.value))}
+                className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              className="along-btn-primary px-5 py-2.5 text-xs"
+            >
+              Add Vehicle
+            </button>
+          </form>
+        </div>
+      )}
 
       {/* Reviews */}
       <div className="along-card p-6">

@@ -76,6 +76,37 @@ try {
       console.log("[db-migrate-vercel] Created admin@along.com.");
     }
 
+    // Clean up temporary QA audit dummy accounts (cascades their QA rides, vehicles, bookings & chats)
+    const qaUsers = await prisma.user.findMany({
+      where: {
+        OR: [
+          { email: { startsWith: "qa.driver." } },
+          { email: { startsWith: "qa.passenger" } },
+        ],
+      },
+      select: { id: true, email: true },
+    });
+    if (qaUsers.length > 0) {
+      const sbUrl =
+        process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+      const sbServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (sbUrl && sbServiceKey) {
+        const { createClient } = await import("@supabase/supabase-js");
+        const sbAdmin = createClient(sbUrl, sbServiceKey, {
+          auth: { autoRefreshToken: false, persistSession: false },
+        });
+        for (const u of qaUsers) {
+          await sbAdmin.auth.admin.deleteUser(u.id).catch(() => {});
+        }
+      }
+      const removed = await prisma.user.deleteMany({
+        where: { id: { in: qaUsers.map((u) => u.id) } },
+      });
+      console.log(
+        `[db-migrate-vercel] Cleaned up ${removed.count} temporary QA dummy account(s).`
+      );
+    }
+
     const rideCount = await prisma.ride.count();
     if (rideCount === 0) {
       console.log("[db-migrate-vercel] Empty rides table detected — seeding initial Egyptian rides...");

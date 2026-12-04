@@ -20,13 +20,6 @@ export function computeProfileOverview(input: ProfileOverviewInput): string {
     }. Complete trips and collect feedback to build a community reputation summary.`;
   }
 
-  const ratingPhrase =
-    input.averageRating !== null
-      ? `maintains a ${input.averageRating.toFixed(1)}★ rating across ${input.totalReviews} review${
-          input.totalReviews === 1 ? "" : "s"
-        }`
-      : `has completed ${input.completedRides} trip${input.completedRides === 1 ? "" : "s"}`;
-
   const tagsPhrase =
     input.topTags.length > 0
       ? ` Fellow commuters frequently highlight ${input.topTags
@@ -39,7 +32,21 @@ export function computeProfileOverview(input: ProfileOverviewInput): string {
     ? " Identity-verified commuter on Along."
     : "";
 
-  return `${firstName} ${ratingPhrase} with ${input.completedRides} completed carpool trip${
+  if (input.averageRating !== null) {
+    const tripsPart =
+      input.completedRides > 0
+        ? ` and ${input.completedRides} completed carpool trip${
+            input.completedRides === 1 ? "" : "s"
+          }`
+        : "";
+    return `${firstName} maintains a ${input.averageRating.toFixed(
+      1
+    )}★ rating across ${input.totalReviews} review${
+      input.totalReviews === 1 ? "" : "s"
+    }${tripsPart}.${tagsPhrase}${verifiedPhrase}`;
+  }
+
+  return `${firstName} has completed ${input.completedRides} carpool trip${
     input.completedRides === 1 ? "" : "s"
-  }.${tagsPhrase}${verifiedPhrase}`;
+  } on Along and is building community feedback.${tagsPhrase}${verifiedPhrase}`;
 }

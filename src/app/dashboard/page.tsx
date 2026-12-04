@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock, MessageCircle, Radio, Sparkles } from "lucide-react";
 
 interface BookingItem {
@@ -67,6 +67,7 @@ interface PublishedRide {
 export default function YourRidesDashboardPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"BOOKED" | "PUBLISHED">("BOOKED");
+  const initializedModeRef = useRef(false);
   const [subTab, setSubTab] = useState<"UPCOMING" | "STANDBY" | "PAST" | "CANCELLED">("UPCOMING");
 
   const [bookings, setBookings] = useState<BookingItem[]>([]);
@@ -82,6 +83,13 @@ export default function YourRidesDashboardPage() {
       if (!meRes.ok) {
         router.push("/login");
         return;
+      }
+      const meData = await meRes.json();
+      if (!initializedModeRef.current) {
+        initializedModeRef.current = true;
+        if (meData?.user?.role === "DRIVER") {
+          setMode("PUBLISHED");
+        }
       }
 
       const [bRes, rRes] = await Promise.all([

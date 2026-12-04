@@ -76,13 +76,22 @@ export function RideDetailPanel({
   const router = useRouter();
   const [ride, setRide] = useState<RideDetailData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [seatsRequested, setSeatsRequested] = useState(1);
+  const [seatsInput, setSeatsInput] = useState("1");
   const [luggageSize, setLuggageSize] = useState<LuggageSizeType>("SMALL");
   const [fit, setFit] = useState<LuggageFitResult | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+
+  const parsedSeats = Number(seatsInput);
+  const validSeats =
+    seatsInput.trim() !== "" &&
+    Number.isInteger(parsedSeats) &&
+    parsedSeats >= 1
+      ? parsedSeats
+      : null;
+  const seatsRequested = validSeats ?? 1;
 
   const loadRide = useCallback(async () => {
     setLoading(true);
@@ -104,18 +113,25 @@ export function RideDetailPanel({
   }, [loadRide]);
 
   useEffect(() => {
-    if (!ride) return;
+    if (!ride || validSeats === null) return;
+    const controller = new AbortController();
+
     fetch(`/api/rides/${rideId}/luggage-check`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ luggageSize, seatsRequested }),
+      body: JSON.stringify({ luggageSize, seatsRequested: validSeats }),
+      signal: controller.signal,
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.fit) setFit(d.fit);
+        if (!controller.signal.aborted && d?.fit) {
+          setFit(d.fit);
+        }
       })
       .catch(() => {});
-  }, [rideId, ride, luggageSize, seatsRequested]);
+
+    return () => controller.abort();
+  }, [rideId, ride, luggageSize, validSeats]);
 
   async function handleBook() {
     setErr("");
@@ -334,8 +350,16 @@ export function RideDetailPanel({
               type="number"
               min={1}
               max={Math.max(1, ride.availableSeats || 3)}
-              value={seatsRequested}
-              onChange={(e) => setSeatsRequested(Number(e.target.value))}
+              value={seatsInput}
+              onChange={(e) => setSeatsInput(e.target.value)}
+              onBlur={() => {
+                const maxAllowed = Math.max(1, ride.availableSeats || 3);
+                const clamped = Math.min(
+                  maxAllowed,
+                  Math.max(1, Math.trunc(Number(seatsInput)) || 1)
+                );
+                setSeatsInput(String(clamped));
+              }}
               className="w-20 rounded-[10px] border border-[#DCE3EE] px-2.5 py-1 text-center text-sm font-bold"
             />
           </div>
@@ -420,12 +444,14 @@ export function RideDetailPanel({
           {!isFull ? (
             <button
               type="button"
-              disabled={submitting}
+              disabled={submitting || fit?.status === "EXCEEDS_CAPACITY"}
               onClick={handleBook}
-              className="along-btn-primary flex-1 py-3 text-sm"
+              className="along-btn-primary flex-1 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting
                 ? "Processing..."
+                : fit?.status === "EXCEEDS_CAPACITY"
+                ? "Exceeds Trunk Capacity"
                 : ride.instantBooking
                 ? "Confirm Instant Seat"
                 : "Request Seat"}

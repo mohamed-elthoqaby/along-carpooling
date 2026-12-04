@@ -8,10 +8,7 @@ import {
   LuggageSizeType,
 } from "@/lib/luggage";
 
-const luggageCheckSchema = z.object({
-  luggageSize: z.enum(["NONE", "SMALL", "MEDIUM", "LARGE"]),
-  seatsRequested: z.number().int().positive().default(1),
-});
+const luggageSizeSchema = z.enum(["NONE", "SMALL", "MEDIUM", "LARGE"]);
 
 export async function POST(
   req: NextRequest,
@@ -20,12 +17,26 @@ export async function POST(
   try {
     const { id } = await context.params;
     const body = await req.json();
-    const parsed = luggageCheckSchema.safeParse(body);
-    if (!parsed.success) {
+
+    const parsedSize = luggageSizeSchema.safeParse(body?.luggageSize);
+    if (!parsedSize.success) {
       return NextResponse.json(
         { error: "Invalid luggage size" },
         { status: 400 }
       );
+    }
+
+    const rawSeats = body?.seatsRequested;
+    let seatsRequested = 1;
+    if (rawSeats !== undefined && rawSeats !== null && rawSeats !== "") {
+      const numericSeats = Number(rawSeats);
+      if (!Number.isInteger(numericSeats) || numericSeats < 1) {
+        return NextResponse.json(
+          { error: "Seats requested must be at least 1" },
+          { status: 400 }
+        );
+      }
+      seatsRequested = numericSeats;
     }
 
     const ride = await prisma.ride.findUnique({
@@ -47,8 +58,7 @@ export async function POST(
       0
     );
     const requestedUnits =
-      getLuggageUnits(parsed.data.luggageSize as LuggageSizeType) *
-      parsed.data.seatsRequested;
+      getLuggageUnits(parsedSize.data as LuggageSizeType) * seatsRequested;
 
     const fit = evaluateLuggageFit(
       usedUnits,

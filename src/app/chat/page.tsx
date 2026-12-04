@@ -39,29 +39,44 @@ function ChatPageContent() {
   const [loading, setLoading] = useState(true);
 
   const loadRooms = useCallback(async () => {
-    const meRes = await fetch("/api/auth/me");
-    if (!meRes.ok) {
-      router.push("/login");
-      return;
-    }
-    const { user } = await meRes.json();
-    setMyUserId(user.id);
+    try {
+      const meRes = await fetch("/api/auth/me");
+      if (!meRes.ok) {
+        router.push("/login");
+        return;
+      }
+      const { user } = await meRes.json();
+      setMyUserId(user.id);
 
-    const res = await fetch("/api/chats");
-    if (res.ok) {
-      const data = await res.json();
-      const list: ChatRoomSummary[] = data.rooms ?? [];
-      setRooms(list);
-      setActiveRoomId((prev) => prev ?? list[0]?.id ?? null);
+      const res = await fetch("/api/chats");
+      if (res.ok) {
+        const data = await res.json();
+        const list: ChatRoomSummary[] = data.rooms ?? [];
+        setRooms(list);
+        setActiveRoomId((prev) => {
+          const candidate = initialRoomId ?? prev;
+          if (candidate && list.some((r) => r.id === candidate)) {
+            return candidate;
+          }
+          return list[0]?.id ?? null;
+        });
+      }
+    } catch {
+      // Prevent hanging loader on transient network or navigation aborts
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  }, [router]);
+  }, [router, initialRoomId]);
 
   const loadMessages = useCallback(async (roomId: string) => {
-    const res = await fetch(`/api/chats/${roomId}/messages`);
-    if (res.ok) {
-      const data = await res.json();
-      setMessages(data.messages ?? []);
+    try {
+      const res = await fetch(`/api/chats/${roomId}/messages`);
+      if (res.ok) {
+        const data = await res.json();
+        setMessages(data.messages ?? []);
+      }
+    } catch {
+      // Ignore transient polling errors
     }
   }, []);
 
@@ -238,7 +253,14 @@ function ChatPageContent() {
             <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-[#5E6878]">
               <MessageCircle className="h-10 w-10 text-[#8DCCFF]" />
               <p className="mt-3 text-sm font-semibold text-[#050412]">
-                Select a conversation
+                {rooms.length === 0
+                  ? "No active conversations yet"
+                  : "Select a conversation"}
+              </p>
+              <p className="mt-1 max-w-xs text-xs text-[#5E6878]">
+                {rooms.length === 0
+                  ? "Book a ride or click Chat on any ride details page to start coordinating pickup details."
+                  : "Choose a trip thread on the left to view and send messages."}
               </p>
             </div>
           )}

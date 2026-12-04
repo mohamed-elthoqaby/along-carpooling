@@ -69,8 +69,8 @@ export default function PublishRideWizardPage() {
   const [liveLocationSharingEnabled, setLiveLocationSharingEnabled] =
     useState(true);
 
-  // Step 6: Amenities
-  const [amenities, setAmenities] = useState<string[]>(["AC", "Instant booking"]);
+  // Step 6: Amenities (Instant booking is controlled exclusively by Step 3 toggle)
+  const [amenities, setAmenities] = useState<string[]>(["AC"]);
 
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -171,6 +171,9 @@ export default function PublishRideWizardPage() {
   async function handlePublish() {
     setError("");
     setSubmitting(true);
+    const syncedAmenities = instantBooking
+      ? Array.from(new Set([...amenities.filter((a) => a !== "Instant booking"), "Instant booking"]))
+      : amenities.filter((a) => a !== "Instant booking");
     try {
       const res = await fetch("/api/rides", {
         method: "POST",
@@ -189,7 +192,7 @@ export default function PublishRideWizardPage() {
           instantBooking,
           liveLocationSharingEnabled,
           maxLuggageUnits: Number(maxLuggageUnits),
-          amenities,
+          amenities: syncedAmenities,
         }),
       });
       const data = await res.json();
@@ -563,7 +566,7 @@ export default function PublishRideWizardPage() {
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-[#050412]">Ride Amenities</h2>
             <div className="space-y-2.5">
-              {ALL_AMENITIES.map((a) => {
+              {ALL_AMENITIES.filter((a) => a !== "Instant booking").map((a) => {
                 const checked = amenities.includes(a);
                 return (
                   <label

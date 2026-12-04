@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
+  ArrowLeft,
   BadgeCheck,
   Briefcase,
   CheckCircle2,
@@ -227,16 +228,27 @@ export function RideDetailPanel({
   return (
     <div className="flex h-full flex-col bg-white">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#DCE3EE] px-4 py-3">
-        <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E90FF]">
-            Ride Details
-          </p>
-          <p className="truncate text-sm font-bold text-[#050412]">
-            {ride.originName} → {ride.destName}
-          </p>
+      <div className="flex items-center justify-between gap-2 border-b border-[#DCE3EE] px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Back to rides"
+            title="Back to rides"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F7F9FC] text-[#050412] hover:bg-[#E9EEF5] lg:hidden"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E90FF]">
+              Ride Details
+            </p>
+            <p className="truncate text-sm font-bold text-[#050412]">
+              {ride.originName} → {ride.destName}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <Link
             href={`/rides/${ride.id}`}
             title="Full ride page"
@@ -256,7 +268,7 @@ export function RideDetailPanel({
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
         {/* Status & Schedule */}
         <div className="space-y-2">
           <div className="flex flex-wrap gap-1.5">

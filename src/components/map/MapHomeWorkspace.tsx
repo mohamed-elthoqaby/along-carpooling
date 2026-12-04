@@ -115,6 +115,7 @@ export function MapHomeWorkspace() {
         ? "transform 250ms cubic-bezier(0.22, 1, 0.36, 1)"
         : "none";
       el.style.transform = `translate3d(0, ${offset}px, 0)`;
+      el.style.paddingBottom = `${offset}px`;
     },
     []
   );
@@ -293,6 +294,7 @@ export function MapHomeWorkspace() {
 
   function handleSearchSubmit(e: FormEvent) {
     e.preventDefault();
+    setSelectedRideId(null);
     setUseSpatialFilter(false);
     fetchRides({ spatial: false });
     setSheetSnap("half");
@@ -310,6 +312,7 @@ export function MapHomeWorkspace() {
   }
 
   function applyQuickRoute(route: SavedRoute) {
+    setSelectedRideId(null);
     setOriginQuery(route.originName);
     setDestQuery(route.destName);
     setUseSpatialFilter(false);
@@ -345,7 +348,10 @@ export function MapHomeWorkspace() {
     if (!draggingRef.current || !sheetRef.current) return;
     e.stopPropagation();
     const vh = window.innerHeight;
-    const maxOffset = getSnapOffsetPx("collapsed", vh);
+    const maxOffset = getSnapOffsetPx(
+      selectedRideId ? "half" : "collapsed",
+      vh
+    );
     const delta = e.clientY - dragStartYRef.current;
     const nextOffset = Math.max(
       0,
@@ -362,20 +368,29 @@ export function MapHomeWorkspace() {
     const vh = window.innerHeight;
     const delta = e.clientY - dragStartYRef.current;
 
-    // Tap (tiny movement) cycles snap state
+    // Tap (tiny movement) cycles snap state without dropping an active ride selection
     if (Math.abs(delta) < 8) {
-      setSheetSnap((prev) =>
-        prev === "collapsed" ? "half" : prev === "half" ? "expanded" : "collapsed"
-      );
+      if (selectedRideId) {
+        setSheetSnap((prev) => (prev === "expanded" ? "half" : "expanded"));
+      } else {
+        setSheetSnap((prev) =>
+          prev === "collapsed" ? "half" : prev === "half" ? "expanded" : "collapsed"
+        );
+      }
       return;
     }
 
-    // Snap to closest detent
-    const candidates: Array<{ snap: SheetSnap; px: number }> = [
-      { snap: "expanded", px: getSnapOffsetPx("expanded", vh) },
-      { snap: "half", px: getSnapOffsetPx("half", vh) },
-      { snap: "collapsed", px: getSnapOffsetPx("collapsed", vh) },
-    ];
+    // Snap to closest detent (keep at least 'half' when viewing a selected ride)
+    const candidates: Array<{ snap: SheetSnap; px: number }> = selectedRideId
+      ? [
+          { snap: "expanded", px: getSnapOffsetPx("expanded", vh) },
+          { snap: "half", px: getSnapOffsetPx("half", vh) },
+        ]
+      : [
+          { snap: "expanded", px: getSnapOffsetPx("expanded", vh) },
+          { snap: "half", px: getSnapOffsetPx("half", vh) },
+          { snap: "collapsed", px: getSnapOffsetPx("collapsed", vh) },
+        ];
     let best = candidates[0];
     for (const c of candidates) {
       if (
@@ -710,7 +725,21 @@ export function MapHomeWorkspace() {
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 lg:hidden">
         <div
           ref={sheetRef}
-          style={{ transform: "translate3d(0, 56dvh, 0)" }}
+          style={{
+            transform: `translate3d(0, ${
+              sheetSnap === "expanded"
+                ? "0px"
+                : sheetSnap === "half"
+                ? "34dvh"
+                : "56dvh"
+            }, 0)`,
+            paddingBottom:
+              sheetSnap === "expanded"
+                ? "0px"
+                : sheetSnap === "half"
+                ? "34dvh"
+                : "56dvh",
+          }}
           className="pointer-events-auto flex h-[88dvh] flex-col rounded-t-3xl bg-white shadow-[0_-8px_32px_rgba(5,4,18,0.14)] will-change-transform"
         >
           {/* Isolated Touch Drag Handle Bar */}
@@ -724,7 +753,7 @@ export function MapHomeWorkspace() {
             <div className="h-1 w-10 rounded-full bg-[#DCE3EE]" />
           </div>
 
-          {selectedRideId && sheetSnap === "expanded" ? (
+          {selectedRideId ? (
             <div className="min-h-0 flex-1 overflow-hidden">
               <RideDetailPanel
                 rideId={selectedRideId}
@@ -815,7 +844,17 @@ export function MapHomeWorkspace() {
               </div>
 
               {/* Scrollable Matching Ride Cards (overscroll-contain prevents drag conflict) */}
-              <div className="mt-3 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-6">
+              <div
+                onScroll={(e) => {
+                  if (
+                    sheetSnap === "collapsed" &&
+                    e.currentTarget.scrollTop > 12
+                  ) {
+                    setSheetSnap("half");
+                  }
+                }}
+                className="mt-3 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-6"
+              >
                 {rides.length === 0 && !loading ? (
                   <p className="py-6 text-center text-xs text-[#5E6878]">
                     No rides found. Tap a city pill or clear filters.

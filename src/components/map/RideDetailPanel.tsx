@@ -455,8 +455,8 @@ export function RideDetailPanel({
         )}
       </div>
 
-      {/* Sticky Bottom Action Bar */}
-      <div className="border-t border-[#DCE3EE] bg-white p-3.5">
+      {/* Sticky Bottom Action Bar (extra mobile clearance above floating liquid-glass dock) */}
+      <div className="border-t border-[#DCE3EE] bg-white px-3.5 pt-3.5 pb-24 lg:pb-3.5">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold uppercase text-[#5E6878]">

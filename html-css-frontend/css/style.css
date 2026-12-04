@@ -1369,3 +1369,83 @@ textarea.form-control {
     text-align: start;
   }
 }
+
+/* شريط التنقل السفلي الزجاجي العائم للموبايل والتابلت (Floating Liquid-Glass Pill Dock) */
+.mobile-glass-dock-wrap {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .site-footer {
+    padding-block-end: 104px; /* مسافة أمان أسفل التذييل لعدم تداخل المحتوى مع الشريط العائم */
+  }
+
+  .mobile-glass-dock-wrap {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    pointer-events: none;
+    display: flex;
+    justify-content: center;
+    padding-inline: 16px;
+    padding-block-end: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .mobile-glass-dock {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 360px;
+    height: 64px;
+    padding-inline: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 9999px;
+    background-color: rgba(255, 255, 255, 0.76);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow:
+      0 10px 30px rgba(5, 4, 18, 0.14),
+      inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  }
+
+  .dock-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 14px;
+    border-radius: 9999px;
+    color: var(--text-muted);
+    font-size: 1.15rem;
+    font-weight: 700;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  }
+
+  .dock-item:active {
+    transform: scale(0.95);
+  }
+
+  .dock-item.active {
+    background-color: rgba(30, 144, 255, 0.14);
+    color: var(--primary);
+    border: 1px solid rgba(30, 144, 255, 0.22);
+  }
+
+  .dock-publish {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 50%;
+    background-color: var(--primary);
+    color: var(--canvas);
+    font-size: 1.45rem;
+    box-shadow: 0 6px 16px rgba(30, 144, 255, 0.38);
+  }
+
+  .dock-publish:hover {
+    background-color: var(--primary-hover);
+    color: var(--canvas);
+  }
+}

@@ -869,7 +869,7 @@ export function MapHomeWorkspace() {
                     setSheetSnap("half");
                   }
                 }}
-                className="mt-3 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-6"
+                className="mt-3 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-24"
               >
                 {rides.length === 0 && !loading ? (
                   <p className="py-6 text-center text-xs text-[#5E6878]">

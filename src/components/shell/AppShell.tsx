@@ -62,6 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const isMapHome = pathname === "/";
+  const hideMobileDock = pathname === "/login" || pathname === "/register";
 
   useEffect(() => {
     let active = true;
@@ -305,12 +306,94 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {children}
             </main>
           ) : (
-            <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
+            <main
+              className={`flex-1 overflow-y-auto px-4 pt-6 sm:px-6 lg:px-8 lg:pb-6 ${
+                hideMobileDock ? "pb-6" : "pb-24"
+              }`}
+            >
               <div className="mx-auto w-full max-w-5xl">{children}</div>
             </main>
           )}
         </div>
       </div>
+
+      {/* MOBILE & TABLET (< 1024px): Floating Horizontal Liquid-Glass Pill Dock */}
+      {!hideMobileDock && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
+          <nav
+            aria-label={t.nav.explore}
+            className="liquid-glass-dock pointer-events-auto flex h-[64px] w-full max-w-[360px] items-center justify-between rounded-full border border-white/70 px-2 ring-1 ring-[#050412]/8"
+          >
+            {/* 1. Explore / Map */}
+            <Link
+              href="/"
+              aria-label={t.nav.explore}
+              title={t.nav.explore}
+              className={`flex items-center justify-center rounded-full px-3.5 py-2 transition-all active:scale-95 ${
+                isActive("/")
+                  ? "bg-[#1E90FF]/14 text-[#1E90FF] ring-1 ring-[#1E90FF]/20"
+                  : "text-[#5E6878] hover:text-[#050412]"
+              }`}
+            >
+              <MapPin className="h-5 w-5" />
+            </Link>
+
+            {/* 2. Your Rides */}
+            <Link
+              href="/rides"
+              aria-label={t.nav.yourRides}
+              title={t.nav.yourRides}
+              className={`flex items-center justify-center rounded-full px-3.5 py-2 transition-all active:scale-95 ${
+                isActive("/rides") || isActive("/dashboard")
+                  ? "bg-[#1E90FF]/14 text-[#1E90FF] ring-1 ring-[#1E90FF]/20"
+                  : "text-[#5E6878] hover:text-[#050412]"
+              }`}
+            >
+              <CalendarCheck className="h-5 w-5" />
+            </Link>
+
+            {/* 3. Publish (+) — Center Circular Brand Action */}
+            <Link
+              href="/publish"
+              aria-label={t.nav.publish}
+              title={t.nav.publish}
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1E90FF] text-white shadow-[0_6px_16px_rgba(30,144,255,0.38)] transition-all hover:bg-[#1574D6] active:scale-95 ${
+                isActive("/publish") ? "ring-4 ring-[#1E90FF]/25" : ""
+              }`}
+            >
+              <Plus className="h-6 w-6" strokeWidth={2.5} />
+            </Link>
+
+            {/* 4. Chat */}
+            <Link
+              href="/chat"
+              aria-label={t.nav.chat}
+              title={t.nav.chat}
+              className={`flex items-center justify-center rounded-full px-3.5 py-2 transition-all active:scale-95 ${
+                isActive("/chat")
+                  ? "bg-[#1E90FF]/14 text-[#1E90FF] ring-1 ring-[#1E90FF]/20"
+                  : "text-[#5E6878] hover:text-[#050412]"
+              }`}
+            >
+              <MessageCircle className="h-5 w-5" />
+            </Link>
+
+            {/* 5. Profile */}
+            <Link
+              href="/profile"
+              aria-label={t.nav.profile}
+              title={t.nav.profile}
+              className={`flex items-center justify-center rounded-full px-3.5 py-2 transition-all active:scale-95 ${
+                isActive("/profile")
+                  ? "bg-[#1E90FF]/14 text-[#1E90FF] ring-1 ring-[#1E90FF]/20"
+                  : "text-[#5E6878] hover:text-[#050412]"
+              }`}
+            >
+              <User className="h-5 w-5" />
+            </Link>
+          </nav>
+        </div>
+      )}
 
       {/* MOBILE & TABLET SLIDE-OUT NAVIGATION DRAWER (inDrive-style in Along colors) */}
       {drawerOpen && (

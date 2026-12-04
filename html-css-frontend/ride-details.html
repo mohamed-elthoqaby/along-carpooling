@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تفاصيل الرحلة وحجز المقعد | Along — شارك رحلتك على طريقتك</title>
+
+  <!-- استدعاء خط Cairo العربي وخط Plus Jakarta Sans من Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <!-- ربط ملف التنسيقات الرئيسي -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ====================================================================
+       شريط التنقل العلوي باستخدام Flexbox
+       ==================================================================== -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="index.html" class="brand-logo" aria-label="Along الرئيسية">
+        <svg width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="#050412" />
+          <path d="M14 35L22.2 14.5C23.1 12.2 26.3 12.2 27.2 14.5L34.5 35" stroke="#1E90FF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M17.5 27.5C21 25 25.5 25 29.5 27.5" stroke="#8DCCFF" stroke-width="3.4" stroke-linecap="round" />
+          <circle cx="34.5" cy="14.5" r="3.6" fill="#1E90FF" />
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name">Along</span>
+          <span class="brand-tagline">شارك رحلتك على طريقتك</span>
+        </span>
+      </a>
+
+      <nav aria-label="القائمة الرئيسية">
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link active">الرئيسية</a></li>
+          <li><a href="profile.html#trips" class="nav-link">رحلاتي</a></li>
+          <li><a href="publish.html" class="nav-link">انشر رحلة</a></li>
+          <li><a href="profile.html" class="nav-link">الملف الشخصي</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="login.html" class="btn btn-secondary btn-sm">تسجيل الدخول</a>
+        <a href="register.html" class="btn btn-primary btn-sm">إنشاء حساب</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       تخطيط صفحة تفاصيل الرحلة وحجز المقعد (عمودان باستخدام CSS Grid)
+       ==================================================================== -->
+  <main class="main-content">
+    <div class="container">
+
+      <!-- رابط العودة إلى نتائج البحث -->
+      <div class="back-bar">
+        <a href="index.html" class="back-link">&rarr; العودة إلى نتائج البحث</a>
+      </div>
+
+      <div class="details-layout">
+
+        <!-- العمود الأيمن: خط سير الرحلة، بيانات السائق، ومواصفات السيارة -->
+        <div class="stack-lg">
+
+          <!-- 1. بطاقة مسار الرحلة والمواعيد -->
+          <section class="card" aria-labelledby="route-title">
+            <div class="ride-tags mb-md">
+              <span class="badge badge-confirmed">متاحة للحجز</span>
+              <span class="badge badge-instant">&#9889; حجز فوري</span>
+              <span class="badge badge-confirmed">&#9679; مشاركة الموقع المباشر مفعّلة</span>
+            </div>
+
+            <h1 id="route-title">الزقازيق (بوابة الجامعة) &larr; القاهرة (ميدان رمسيس)</h1>
+            <p class="mt-sm">غداً، 6 ديسمبر 2026 &bull; زمن الرحلة المتوقع: ساعة و35 دقيقة (82 كم)</p>
+
+            <div class="route-timeline mt-md">
+              <div class="timeline-track" aria-hidden="true">
+                <span class="timeline-dot-origin"></span>
+                <span class="timeline-line"></span>
+                <span class="timeline-dot-dest"></span>
+              </div>
+              <div class="timeline-stops">
+                <div>
+                  <span class="stop-time">08:00 صباحاً &bull; نقطة الالتقاء</span>
+                  <p class="stop-city">البوابة الرئيسية لجامعة الزقازيق — محافظة الشرقية</p>
+                </div>
+                <div>
+                  <span class="stop-time">09:35 صباحاً &bull; نقطة الوصول</span>
+                  <p class="stop-city">ميدان رمسيس (مخرج محطة المترو) — وسط القاهرة</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- معلومات الفهرسة المكانية Uber H3 -->
+            <div class="route-preview-banner mt-md">
+              <div>
+                <p class="text-ink"><strong>خلية البحث المكاني (Uber H3):</strong> <code class="ltr-text">873e60522ffffff</code></p>
+                <p>نقطة انطلاق مطابقة ضمن نطاق 10 كم حول مدينة الزقازيق.</p>
+              </div>
+              <span class="badge badge-verified">مسار الطرق السريعة OSRM</span>
+            </div>
+
+            <div class="ride-tags mt-md">
+              <span class="badge badge-neutral">تكييف طوال الرحلة</span>
+              <span class="badge badge-neutral">مقعدان بالخلف كحد أقصى</span>
+              <span class="badge badge-neutral">ممنوع التدخين</span>
+            </div>
+          </section>
+
+          <!-- 2. بطاقة معلومات السائق والسيارة وسعة الشنطة الخلفية -->
+          <section class="card" aria-labelledby="driver-heading">
+            <div class="section-header">
+              <h2 id="driver-heading">بيانات السائق والسيارة</h2>
+              <a href="profile.html" class="btn btn-secondary btn-sm">عرض ملف السائق</a>
+            </div>
+
+            <div class="driver-mini">
+              <span class="avatar avatar-lg" aria-hidden="true">أح</span>
+              <div>
+                <div class="driver-name-row">
+                  <span>أحمد حسن</span>
+                  <span class="badge badge-verified">&#10003; هوية حكومية موثقة</span>
+                </div>
+                <p class="rating-row"><span class="star-icon">&#9733;</span> 4.9 من 5.0 (18 تقييماً) &bull; التزام بالمواعيد 98%</p>
+                <p class="mt-sm text-ink">"مسافر يومياً بين الزقازيق والقاهرة، رحلة هادئة وانطلاق في الموعد تماماً."</p>
+              </div>
+            </div>
+
+            <div class="vehicle-box mt-md">
+              <p class="vehicle-title">هيونداي إلنترا CN7 فضي (2023) &bull; لوحة: س ج أ 4821</p>
+              <p class="mt-sm">
+                <strong>سعة الشنطة الخلفية:</strong> شنطة سيدان واسعة تتسع لشنطتي سفر كبيرتين وحقيبة ظهر
+                (السعة الكلية: <strong>7 وحدات</strong> &bull; المستخدم حالياً: <strong>2 وحدة</strong>).
+              </p>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- العمود الأيسر: نموذج حجز المقعد والفحص الذكي لحجم الشنطة -->
+        <aside class="card" aria-labelledby="booking-heading">
+          <div class="section-header">
+            <h2 id="booking-heading">احجز مقعدك الآن</h2>
+            <div>
+              <span class="price-amount">95 ج.م</span>
+              <span class="price-unit">لكل مقعد &bull; متبقٍ مقعدان</span>
+            </div>
+          </div>
+
+          <form action="profile.html" method="get" class="form-stack">
+            <!-- تحديد عدد المقاعد -->
+            <div class="form-group">
+              <label for="seats" class="field-label">عدد المقاعد المطلوبة</label>
+              <input
+                type="number"
+                id="seats"
+                name="seats"
+                class="form-control"
+                min="1"
+                max="2"
+                value="1"
+                required
+              >
+              <span class="form-hint">يتوفر مقعدان شاغران من إجمالي 3 مقاعد في هذه الرحلة.</span>
+            </div>
+
+            <!-- خيارات فحص الشنط الذكي (بدون شنط، صغيرة، متوسطة، كبيرة) -->
+            <div class="form-group">
+              <span class="field-label">فحص مناسبة حجم الأمتعة لسعة شنطة السيارة</span>
+              <div class="choice-grid-4">
+                <label class="choice-card" for="luggage-none">
+                  <input type="radio" id="luggage-none" name="luggage" value="NONE">
+                  <span>
+                    <span class="choice-title">بدون شنط</span>
+                    <span class="choice-desc">متعلقات شخصية (0 وحدة)</span>
+                  </span>
+                </label>
+
+                <label class="choice-card" for="luggage-small">
+                  <input type="radio" id="luggage-small" name="luggage" value="SMALL" checked>
+                  <span>
+                    <span class="choice-title">شنطة صغيرة</span>
+                    <span class="choice-desc">حقيبة ظهر (1 وحدة)</span>
+                  </span>
+                </label>
+
+                <label class="choice-card" for="luggage-medium">
+                  <input type="radio" id="luggage-medium" name="luggage" value="MEDIUM">
+                  <span>
+                    <span class="choice-title">شنطة متوسطة</span>
+                    <span class="choice-desc">حقيبة يد سفر (2 وحدة)</span>
+                  </span>
+                </label>
+
+                <label class="choice-card" for="luggage-large">
+                  <input type="radio" id="luggage-large" name="luggage" value="LARGE">
+                  <span>
+                    <span class="choice-title">شنطة كبيرة</span>
+                    <span class="choice-desc">حقيبة سفر كبيرة (3 وحدات)</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <!-- رسالة حالة الفحص الذكي للشنطة + دليل الحالات الثلاث -->
+            <div class="fit-banner" role="status">
+              &#10003; تتسع بسهولة (إشغال 43%) &mdash; إجمالي 3 من 7 وحدات مستخدمة في شنطة السيارة.
+            </div>
+
+            <div class="fit-status-guide" aria-label="دليل حالات سعة الشنطة">
+              <span class="fit-chip-ok">تتسع بسهولة (&le;80%)</span>
+              <span class="fit-chip-tight">المساحة ضيقة (81–100%)</span>
+              <span class="fit-chip-over">تتجاوز سعة الشنطة (&gt;100%)</span>
+            </div>
+
+            <!-- ملاحظة اختيارية للسائق -->
+            <div class="form-group">
+              <label for="pickup-note" class="field-label">ملاحظة للسائق عند نقطة الالتقاء (اختياري)</label>
+              <input
+                type="text"
+                id="pickup-note"
+                name="note"
+                class="form-control"
+                placeholder="سأنتظر أمام البوابة الرئيسية للجامعة"
+              >
+            </div>
+
+            <!-- ملخص التكلفة الإجمالية -->
+            <div class="fare-summary">
+              <div>
+                <span class="field-label">إجمالي المساهمة</span>
+                <p>مقعد واحد &times; 95 ج.م</p>
+              </div>
+              <span class="price-amount">95 ج.م</span>
+            </div>
+
+            <!-- أزرار تأكيد الحجز أو الانضمام لقائمة الانتظار -->
+            <div class="cta-stack">
+              <button type="submit" class="btn btn-primary btn-block">
+                تأكيد الحجز الفوري &bull; 95 ج.م
+              </button>
+              <a href="profile.html" class="btn btn-secondary btn-block">
+                أو انضم إلى قائمة الانتظار مجاناً
+              </a>
+            </div>
+          </form>
+        </aside>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ====================================================================
+       تذييل الصفحة السفلي
+       ==================================================================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 <strong>Along لمشاركة الرحلات</strong> &mdash; شارك رحلتك على طريقتك.</p>
+      <ul class="footer-links">
+        <li><a href="index.html">الرئيسية</a></li>
+        <li><a href="publish.html">انشر رحلة</a></li>
+        <li><a href="profile.html">الملف الشخصي</a></li>
+        <li><a href="login.html">تسجيل الدخول</a></li>
+        <li><a href="register.html">إنشاء حساب</a></li>
+      </ul>
+    </div>
+  </footer>
+
+</body>
+</html>

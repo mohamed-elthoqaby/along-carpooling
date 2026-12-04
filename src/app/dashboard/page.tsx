@@ -3,7 +3,25 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Clock, MessageCircle, Radio, Sparkles } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  MessageCircle,
+  Radio,
+  Sparkles,
+} from "lucide-react";
+import { useDirection } from "@/components/shell/DirectionContext";
+import {
+  formatCurrency,
+  routeArrow,
+  translateApiError,
+  translateBookingStatus,
+  translateLuggageSize,
+  translatePaymentStatus,
+  translatePlaceName,
+  translateRideStatus,
+  translateStandbyStatus,
+} from "@/lib/i18n";
 
 interface BookingItem {
   id: string;
@@ -66,9 +84,14 @@ interface PublishedRide {
 
 export default function YourRidesDashboardPage() {
   const router = useRouter();
+  const { lang, t } = useDirection();
+  const locale = lang === "ar" ? "ar-EG" : "en-US";
+
   const [mode, setMode] = useState<"BOOKED" | "PUBLISHED">("BOOKED");
   const initializedModeRef = useRef(false);
-  const [subTab, setSubTab] = useState<"UPCOMING" | "STANDBY" | "PAST" | "CANCELLED">("UPCOMING");
+  const [subTab, setSubTab] = useState<
+    "UPCOMING" | "STANDBY" | "PAST" | "CANCELLED"
+  >("UPCOMING");
 
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [standby, setStandby] = useState<StandbyItem[]>([]);
@@ -128,11 +151,11 @@ export default function YourRidesDashboardPage() {
     if (res.ok) {
       const data = await res.json();
       if (status === "CANCELLED" && data.promotedStandby) {
-        setFeedback(
-          "Booking cancelled & refunded. Next passenger in Standby Queue was automatically offered the seat!"
-        );
+        setFeedback(t.dashboard.cancelledPromotedMsg);
       } else {
-        setFeedback(`Booking marked as ${status}.`);
+        setFeedback(
+          t.dashboard.bookingMarkedMsg(translateBookingStatus(status, lang))
+        );
       }
       loadData();
     }
@@ -152,12 +175,12 @@ export default function YourRidesDashboardPage() {
     if (res.ok) {
       setFeedback(
         action === "ACCEPT"
-          ? "Standby offer accepted! Your seat is now CONFIRMED."
-          : "Standby request cancelled."
+          ? t.dashboard.standbyAcceptedMsg
+          : t.dashboard.standbyCancelledMsg
       );
       loadData();
     } else {
-      setFeedback(data.error || "Action failed");
+      setFeedback(translateApiError(data.error || "Action failed", lang));
     }
   }
 
@@ -214,19 +237,23 @@ export default function YourRidesDashboardPage() {
   if (loading) {
     return (
       <p className="py-10 text-center text-sm text-[#5E6878]">
-        Loading Your Rides...
+        {t.dashboard.loading}
       </p>
     );
   }
+
+  const activeStandbyCount = standby.filter(
+    (s) => s.status === "WAITING" || s.status === "OFFERED"
+  ).length;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-bold text-[#050412]">Your Rides</h1>
-          <p className="text-sm text-[#5E6878]">
-            Manage booked trips, standby offers, and published rides.
-          </p>
+          <h1 className="text-[22px] font-bold text-[#050412]">
+            {t.dashboard.title}
+          </h1>
+          <p className="text-sm text-[#5E6878]">{t.dashboard.subtitle}</p>
         </div>
 
         {/* Segmented Control: Booked | Published */}
@@ -242,27 +269,32 @@ export default function YourRidesDashboardPage() {
                   : "text-[#5E6878] hover:text-[#050412]"
               }`}
             >
-              {m === "BOOKED" ? "Booked" : "Published"}
+              {m === "BOOKED"
+                ? t.dashboard.bookedMode
+                : t.dashboard.publishedMode}
             </button>
           ))}
         </div>
       </div>
 
       {/* Underline Sub-Tabs */}
-      <div className="flex gap-6 border-b border-[#DCE3EE]">
+      <div className="flex gap-6 overflow-x-auto border-b border-[#DCE3EE]">
         {(
           [
-            { id: "UPCOMING", label: "Upcoming" },
-            { id: "STANDBY", label: `Standby (${standby.filter((s) => s.status === "WAITING" || s.status === "OFFERED").length})` },
-            { id: "PAST", label: "Past" },
-            { id: "CANCELLED", label: "Cancelled" },
+            { id: "UPCOMING", label: t.dashboard.upcomingTab },
+            {
+              id: "STANDBY",
+              label: t.dashboard.standbyTab(activeStandbyCount),
+            },
+            { id: "PAST", label: t.dashboard.pastTab },
+            { id: "CANCELLED", label: t.dashboard.cancelledTab },
           ] as const
         ).map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setSubTab(tab.id)}
-            className={`border-b-2 pb-2.5 text-sm font-semibold transition ${
+            className={`shrink-0 border-b-2 pb-2.5 text-sm font-semibold transition ${
               subTab === tab.id
                 ? "border-[#1E90FF] text-[#1E90FF]"
                 : "border-transparent text-[#5E6878] hover:text-[#050412]"
@@ -284,8 +316,7 @@ export default function YourRidesDashboardPage() {
         <div className="space-y-4">
           {standby.length === 0 ? (
             <div className="along-card p-8 text-center text-sm text-[#5E6878]">
-              No active standby requests. You can join a Standby Queue on any
-              full or alternative ride.
+              {t.dashboard.noStandby}
             </div>
           ) : (
             standby.map((s) => (
@@ -301,18 +332,21 @@ export default function YourRidesDashboardPage() {
                         : "bg-[#EBF5FF] text-[#1E90FF]"
                     }`}
                   >
-                    {s.status}
+                    {translateStandbyStatus(s.status, lang)}
                   </span>
                   <Link
                     href={`/rides/${s.ride.id}`}
                     className="mt-1.5 block text-base font-bold text-[#050412] hover:text-[#1E90FF]"
                   >
-                    {s.ride.originName} → {s.ride.destName}
+                    {translatePlaceName(s.ride.originName, lang)}{" "}
+                    {routeArrow(lang)}{" "}
+                    {translatePlaceName(s.ride.destName, lang)}
                   </Link>
                   <p className="mt-1 text-xs text-[#5E6878]">
-                    {new Date(s.ride.departureTime).toLocaleString()} •{" "}
-                    {s.seatsRequested} seat(s) • {s.luggageSize} bag •{" "}
-                    {s.ride.price} EGP
+                    {new Date(s.ride.departureTime).toLocaleString(locale)} •{" "}
+                    {t.dashboard.seatsWord(s.seatsRequested)} •{" "}
+                    {translateLuggageSize(s.luggageSize, lang)} •{" "}
+                    {formatCurrency(s.ride.price, lang)}
                   </p>
                 </div>
 
@@ -324,7 +358,7 @@ export default function YourRidesDashboardPage() {
                       className="along-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
-                      Claim Seat Now
+                      {t.dashboard.claimSeatNow}
                     </button>
                   )}
                   {(s.status === "WAITING" || s.status === "OFFERED") && (
@@ -333,7 +367,7 @@ export default function YourRidesDashboardPage() {
                       onClick={() => handleStandbyAction(s.id, "CANCEL")}
                       className="rounded-[12px] border border-[#DC2626] px-3.5 py-2 text-xs font-semibold text-[#DC2626] hover:bg-[#FEE2E2]"
                     >
-                      Leave Queue
+                      {t.dashboard.leaveQueue}
                     </button>
                   )}
                 </div>
@@ -348,11 +382,11 @@ export default function YourRidesDashboardPage() {
         <div className="space-y-4">
           {filteredBookings.length === 0 ? (
             <div className="along-card p-8 text-center text-sm text-[#5E6878]">
-              No bookings in this category.
+              {t.dashboard.noBookings}
             </div>
           ) : (
             filteredBookings.map((b) => (
-              <div key={b.id} className="along-card p-5 space-y-3">
+              <div key={b.id} className="along-card space-y-3 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -365,27 +399,32 @@ export default function YourRidesDashboardPage() {
                             : "bg-[#FEE2E2] text-[#DC2626]"
                         }`}
                       >
-                        {b.status}
+                        {translateBookingStatus(b.status, lang)}
                       </span>
                       <span className="rounded-full bg-[#E9EEF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#5E6878]">
-                        Payment: {b.paymentStatus.replaceAll("_", " ")}
+                        {t.dashboard.paymentPrefix}{" "}
+                        {translatePaymentStatus(b.paymentStatus, lang)}
                       </span>
                     </div>
                     <Link
                       href={`/rides/${b.ride.id}`}
                       className="mt-2 block text-base font-bold text-[#050412] hover:text-[#1E90FF]"
                     >
-                      {b.ride.originName} → {b.ride.destName}
+                      {translatePlaceName(b.ride.originName, lang)}{" "}
+                      {routeArrow(lang)}{" "}
+                      {translatePlaceName(b.ride.destName, lang)}
                     </Link>
                     <p className="mt-1 flex items-center gap-1 text-xs text-[#5E6878]">
                       <Clock className="h-3.5 w-3.5" />
-                      {new Date(b.ride.departureTime).toLocaleString()} •{" "}
-                      {b.seatsRequested} seat(s) • {b.luggageSize} bag •{" "}
-                      <strong>{b.totalFare} EGP</strong>
+                      {new Date(b.ride.departureTime).toLocaleString(locale)} •{" "}
+                      {t.dashboard.seatsWord(b.seatsRequested)} •{" "}
+                      {translateLuggageSize(b.luggageSize, lang)} •{" "}
+                      <strong>{formatCurrency(b.totalFare, lang)}</strong>
                     </p>
                     {b.status === "CONFIRMED" && (
                       <p className="mt-1 text-xs font-semibold text-[#16A34A]">
-                        Driver: {b.ride.driver.name} ({b.ride.driver.phone})
+                        {t.dashboard.driverPrefix} {b.ride.driver.name} (
+                        <span dir="ltr">{b.ride.driver.phone}</span>)
                       </p>
                     )}
                   </div>
@@ -397,7 +436,7 @@ export default function YourRidesDashboardPage() {
                       className="along-btn-secondary inline-flex items-center gap-1 px-3 py-2 text-xs"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
-                      Chat
+                      {t.dashboard.chatBtn}
                     </button>
 
                     {b.ride.status === "OPEN" &&
@@ -407,7 +446,7 @@ export default function YourRidesDashboardPage() {
                           onClick={() => handleBookingAction(b.id, "CANCELLED")}
                           className="rounded-[12px] border border-[#DC2626] px-3.5 py-2 text-xs font-semibold text-[#DC2626] hover:bg-[#FEE2E2]"
                         >
-                          Cancel Booking
+                          {t.dashboard.cancelBookingBtn}
                         </button>
                       )}
 
@@ -417,7 +456,7 @@ export default function YourRidesDashboardPage() {
                           href={`/rides/${b.ride.id}`}
                           className="along-btn-primary px-4 py-2 text-xs"
                         >
-                          Rate Driver
+                          {t.dashboard.rateDriverBtn}
                         </Link>
                       )}
                   </div>
@@ -428,7 +467,7 @@ export default function YourRidesDashboardPage() {
                   b.ride.liveLocationSharingEnabled && (
                     <div className="flex items-center gap-2 rounded-[12px] bg-[#DCFCE7] px-3 py-2 text-xs font-semibold text-[#16A34A]">
                       <Radio className="h-3.5 w-3.5" />
-                      Driver live ETA sharing is enabled for this trip.
+                      {t.dashboard.liveEtaBanner}
                     </div>
                   )}
               </div>
@@ -442,31 +481,35 @@ export default function YourRidesDashboardPage() {
         <div className="space-y-4">
           {filteredPublished.length === 0 ? (
             <div className="along-card p-8 text-center">
-              <p className="text-sm text-[#5E6878]">
-                No published rides in this tab.
-              </p>
+              <p className="text-sm text-[#5E6878]">{t.dashboard.noPublished}</p>
               <Link
                 href="/publish"
                 className="along-btn-primary mt-4 inline-block px-5 py-2.5 text-sm"
               >
-                Publish a Ride
+                {t.dashboard.publishCta}
               </Link>
             </div>
           ) : (
             filteredPublished.map((ride) => (
-              <div key={ride.id} className="along-card p-5 space-y-4">
+              <div key={ride.id} className="along-card space-y-4 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <Link
                       href={`/rides/${ride.id}`}
                       className="text-base font-bold text-[#050412] hover:text-[#1E90FF]"
                     >
-                      {ride.originName} → {ride.destName}
+                      {translatePlaceName(ride.originName, lang)}{" "}
+                      {routeArrow(lang)}{" "}
+                      {translatePlaceName(ride.destName, lang)}
                     </Link>
                     <p className="mt-1 text-xs text-[#5E6878]">
-                      {new Date(ride.departureTime).toLocaleString()} •{" "}
-                      {ride.availableSeats}/{ride.totalSeats} seats left •{" "}
-                      {ride.price} EGP • <strong>{ride.status}</strong>
+                      {new Date(ride.departureTime).toLocaleString(locale)} •{" "}
+                      {t.dashboard.seatsLeftOf(
+                        ride.availableSeats,
+                        ride.totalSeats
+                      )}{" "}
+                      • {formatCurrency(ride.price, lang)} •{" "}
+                      <strong>{translateRideStatus(ride.status, lang)}</strong>
                     </p>
                   </div>
 
@@ -478,14 +521,14 @@ export default function YourRidesDashboardPage() {
                         className="inline-flex items-center gap-1 rounded-[12px] bg-[#16A34A] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Complete
+                        {t.dashboard.completeBtn}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleRideStatus(ride.id, "CANCELLED")}
                         className="rounded-[12px] border border-[#DC2626] px-3.5 py-2 text-xs font-semibold text-[#DC2626] hover:bg-[#FEE2E2]"
                       >
-                        Cancel
+                        {t.dashboard.cancelRideBtn}
                       </button>
                     </div>
                   )}
@@ -494,8 +537,10 @@ export default function YourRidesDashboardPage() {
                 {/* Bookings */}
                 <div className="space-y-2 border-t border-[#E9EEF5] pt-3">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#5E6878]">
-                    Bookings ({ride.bookings.length}) • Standby Queue (
-                    {ride.standbyRequests.length})
+                    {t.dashboard.bookingsAndStandbyHeader(
+                      ride.bookings.length,
+                      ride.standbyRequests.length
+                    )}
                   </p>
                   {ride.bookings.map((b) => (
                     <div
@@ -507,8 +552,11 @@ export default function YourRidesDashboardPage() {
                           {b.passenger.name}
                         </span>{" "}
                         <span className="text-xs text-[#5E6878]">
-                          • {b.seatsRequested} seat(s) • {b.luggageSize} bag •{" "}
-                          <strong>{b.status}</strong>
+                          • {t.dashboard.seatsWord(b.seatsRequested)} •{" "}
+                          {translateLuggageSize(b.luggageSize, lang)} •{" "}
+                          <strong>
+                            {translateBookingStatus(b.status, lang)}
+                          </strong>
                         </span>
                       </div>
 
@@ -520,7 +568,7 @@ export default function YourRidesDashboardPage() {
                           }
                           className="rounded-lg border border-[#DCE3EE] bg-white px-2.5 py-1 text-xs font-semibold text-[#1E90FF] hover:bg-[#EBF5FF]"
                         >
-                          Chat
+                          {t.dashboard.chatBtn}
                         </button>
                         {b.status === "PENDING" && (
                           <>
@@ -531,7 +579,7 @@ export default function YourRidesDashboardPage() {
                               }
                               className="rounded-lg bg-[#1E90FF] px-3 py-1 text-xs font-semibold text-white"
                             >
-                              Approve
+                              {t.dashboard.approveBtn}
                             </button>
                             <button
                               type="button"
@@ -540,7 +588,7 @@ export default function YourRidesDashboardPage() {
                               }
                               className="rounded-lg bg-[#DC2626] px-3 py-1 text-xs font-semibold text-white"
                             >
-                              Reject
+                              {t.dashboard.rejectBtn}
                             </button>
                           </>
                         )}

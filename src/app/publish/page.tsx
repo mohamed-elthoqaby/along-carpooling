@@ -5,6 +5,14 @@ import { useEffect, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Radio } from "lucide-react";
 import { AlongMap } from "@/components/map/AlongMap";
 import { ALL_AMENITIES } from "@/components/ui/FilterSheet";
+import { useDirection } from "@/components/shell/DirectionContext";
+import {
+  formatCurrency,
+  routeArrow,
+  translateAmenity,
+  translateApiError,
+  translatePlaceName,
+} from "@/lib/i18n";
 
 interface VehicleItem {
   id: string;
@@ -18,18 +26,11 @@ interface VehicleItem {
   maxLuggageUnits: number;
 }
 
-const STEPS = [
-  "Route",
-  "Schedule",
-  "Seats & Price",
-  "Vehicle & Trunk",
-  "Live Privacy",
-  "Amenities",
-  "Review",
-];
-
 export default function PublishRideWizardPage() {
   const router = useRouter();
+  const { lang, isRTL, t } = useDirection();
+  const locale = lang === "ar" ? "ar-EG" : "en-US";
+
   const [step, setStep] = useState(1);
   const [pickMode, setPickMode] = useState<"origin" | "dest">("origin");
 
@@ -106,24 +107,24 @@ export default function PublishRideWizardPage() {
   function handleNext() {
     setError("");
     if (step === 1 && (!originName.trim() || !destName.trim())) {
-      setError("Please enter both origin and destination names.");
+      setError(t.publish.errOriginDest);
       return;
     }
     if (step === 2) {
       const dt = new Date(departureTime);
       if (Number.isNaN(dt.getTime()) || dt.getTime() < Date.now()) {
-        setError("Departure time must be in the future.");
+        setError(t.publish.errFutureDate);
         return;
       }
     }
     if (step === 3) {
       const maxAllowed = selectedVehicle?.maxPassengerSeats ?? 6;
       if (totalSeats <= 0 || totalSeats > maxAllowed) {
-        setError(`Seats must be between 1 and ${maxAllowed}.`);
+        setError(t.publish.errSeatsRange(maxAllowed));
         return;
       }
       if (price < 0) {
-        setError("Price must be 0 or greater.");
+        setError(t.publish.errPriceMin);
         return;
       }
     }
@@ -131,8 +132,13 @@ export default function PublishRideWizardPage() {
   }
 
   async function handleQuickAddVehicle() {
-    if (!newMake.trim() || !newModel.trim() || !newColor.trim() || !newPlate.trim()) {
-      setError("Please fill make, model, color, and plate number.");
+    if (
+      !newMake.trim() ||
+      !newModel.trim() ||
+      !newColor.trim() ||
+      !newPlate.trim()
+    ) {
+      setError(t.publish.errVehicleFields);
       return;
     }
     setError("");
@@ -154,7 +160,7 @@ export default function PublishRideWizardPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Failed to register vehicle");
+        setError(translateApiError(data.error || "Failed to register vehicle", lang));
         return;
       }
       setVehicles((prev) => [data.vehicle, ...prev]);
@@ -172,7 +178,12 @@ export default function PublishRideWizardPage() {
     setError("");
     setSubmitting(true);
     const syncedAmenities = instantBooking
-      ? Array.from(new Set([...amenities.filter((a) => a !== "Instant booking"), "Instant booking"]))
+      ? Array.from(
+          new Set([
+            ...amenities.filter((a) => a !== "Instant booking"),
+            "Instant booking",
+          ])
+        )
       : amenities.filter((a) => a !== "Instant booking");
     try {
       const res = await fetch("/api/rides", {
@@ -197,32 +208,34 @@ export default function PublishRideWizardPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Failed to publish ride");
+        setError(translateApiError(data.error || "Failed to publish ride", lang));
         return;
       }
       router.push("/rides");
       router.refresh();
     } catch {
-      setError("Network error while publishing ride");
+      setError(t.auth.networkErr);
     } finally {
       setSubmitting(false);
     }
   }
 
+  const stepsList = t.publish.steps;
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="text-[22px] font-bold text-[#050412]">
-          Publish a Ride
+          {t.publish.title}
         </h1>
         <p className="text-sm text-[#5E6878]">
-          Step {step} of 7 — {STEPS[step - 1]}
+          {t.publish.stepCounter(step, stepsList[step - 1])}
         </p>
       </div>
 
       {/* 7-Step Horizontal Progress Stepper */}
       <div className="flex items-center justify-between gap-1 overflow-x-auto pb-1">
-        {STEPS.map((label, idx) => {
+        {stepsList.map((label, idx) => {
           const num = idx + 1;
           const completed = num < step;
           const active = num === step;
@@ -248,7 +261,7 @@ export default function PublishRideWizardPage() {
                   {label}
                 </span>
               </button>
-              {idx < STEPS.length - 1 && (
+              {idx < stepsList.length - 1 && (
                 <div
                   className={`mx-1 h-0.5 flex-1 ${
                     completed ? "bg-[#1E90FF]" : "bg-[#DCE3EE]"
@@ -270,7 +283,7 @@ export default function PublishRideWizardPage() {
         {/* Step 1: Route */}
         {step === 1 && (
           <div className="space-y-4">
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setPickMode("origin")}
@@ -280,7 +293,7 @@ export default function PublishRideWizardPage() {
                     : "bg-[#E9EEF5] text-[#5E6878]"
                 }`}
               >
-                Pick Origin on Map
+                {t.publish.pickOriginBtn}
               </button>
               <button
                 type="button"
@@ -291,7 +304,7 @@ export default function PublishRideWizardPage() {
                     : "bg-[#E9EEF5] text-[#5E6878]"
                 }`}
               >
-                Pick Destination on Map
+                {t.publish.pickDestBtn}
               </button>
             </div>
 
@@ -303,14 +316,14 @@ export default function PublishRideWizardPage() {
                   id: "origin",
                   lat: originLat,
                   lng: originLng,
-                  label: originName,
+                  label: translatePlaceName(originName, lang),
                   kind: "origin",
                 },
                 {
                   id: "dest",
                   lat: destLat,
                   lng: destLng,
-                  label: destName,
+                  label: translatePlaceName(destName, lang),
                   kind: "dest",
                 },
               ]}
@@ -337,7 +350,7 @@ export default function PublishRideWizardPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-                  Origin Name
+                  {t.publish.originLabel}
                 </label>
                 <input
                   type="text"
@@ -348,7 +361,7 @@ export default function PublishRideWizardPage() {
               </div>
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-                  Destination Name
+                  {t.publish.destLabel}
                 </label>
                 <input
                   type="text"
@@ -365,11 +378,11 @@ export default function PublishRideWizardPage() {
         {step === 2 && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-[#050412]">
-              When are you departing?
+              {t.publish.whenDeparting}
             </h2>
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-                Departure Date & Time
+                {t.publish.departureDateTime}
               </label>
               <input
                 type="datetime-local"
@@ -385,12 +398,12 @@ export default function PublishRideWizardPage() {
         {step === 3 && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-[#050412]">
-              Seats & Per-Seat Price
+              {t.publish.seatsAndPriceTitle}
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-                  Available Seats
+                  {t.publish.availableSeatsLabel}
                 </label>
                 <input
                   type="number"
@@ -403,7 +416,7 @@ export default function PublishRideWizardPage() {
               </div>
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-                  Price per Seat (EGP)
+                  {t.publish.pricePerSeatLabel}
                 </label>
                 <input
                   type="number"
@@ -419,10 +432,10 @@ export default function PublishRideWizardPage() {
             <label className="flex cursor-pointer items-center justify-between rounded-[12px] border border-[#DCE3EE] p-3.5">
               <div>
                 <p className="text-sm font-semibold text-[#050412]">
-                  Enable Instant Booking
+                  {t.publish.enableInstantTitle}
                 </p>
                 <p className="text-xs text-[#5E6878]">
-                  Passengers are confirmed automatically without manual approval.
+                  {t.publish.enableInstantDesc}
                 </p>
               </div>
               <input
@@ -439,41 +452,41 @@ export default function PublishRideWizardPage() {
         {step === 4 && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-[#050412]">
-              Vehicle & Trunk Capacity
+              {t.publish.vehicleTrunkTitle}
             </h2>
             {vehicles.length === 0 ? (
               <div className="space-y-3 rounded-[14px] border border-[#DCE3EE] bg-[#F7F9FC] p-4">
                 <p className="text-sm font-bold text-[#050412]">
-                  Quick-Register Your Vehicle
+                  {t.publish.quickRegisterTitle}
                 </p>
                 <p className="text-xs text-[#5E6878]">
-                  Add your car right here so passengers know what to look for.
+                  {t.publish.quickRegisterDesc}
                 </p>
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   <input
                     type="text"
-                    placeholder="Make (e.g. Hyundai)"
+                    placeholder={t.publish.makePlaceholder}
                     value={newMake}
                     onChange={(e) => setNewMake(e.target.value)}
                     className="rounded-[10px] border border-[#DCE3EE] bg-white px-3 py-2 text-sm"
                   />
                   <input
                     type="text"
-                    placeholder="Model (e.g. Elantra)"
+                    placeholder={t.publish.modelPlaceholder}
                     value={newModel}
                     onChange={(e) => setNewModel(e.target.value)}
                     className="rounded-[10px] border border-[#DCE3EE] bg-white px-3 py-2 text-sm"
                   />
                   <input
                     type="text"
-                    placeholder="Color (e.g. Silver)"
+                    placeholder={t.publish.colorPlaceholder}
                     value={newColor}
                     onChange={(e) => setNewColor(e.target.value)}
                     className="rounded-[10px] border border-[#DCE3EE] bg-white px-3 py-2 text-sm"
                   />
                   <input
                     type="text"
-                    placeholder="Plate Number"
+                    placeholder={t.publish.platePlaceholder}
                     value={newPlate}
                     onChange={(e) => setNewPlate(e.target.value)}
                     className="rounded-[10px] border border-[#DCE3EE] bg-white px-3 py-2 text-sm"
@@ -485,7 +498,9 @@ export default function PublishRideWizardPage() {
                   onClick={handleQuickAddVehicle}
                   className="along-btn-primary px-4 py-2 text-xs"
                 >
-                  {addingVehicle ? "Saving Vehicle..." : "Save & Select Vehicle"}
+                  {addingVehicle
+                    ? t.publish.savingVehicle
+                    : t.publish.saveSelectVehicle}
                 </button>
               </div>
             ) : (
@@ -498,7 +513,7 @@ export default function PublishRideWizardPage() {
                       setVehicleId(v.id);
                       setMaxLuggageUnits(v.maxLuggageUnits);
                     }}
-                    className={`w-full rounded-[12px] border p-3.5 text-left ${
+                    className={`w-full rounded-[12px] border p-3.5 text-start ${
                       vehicleId === v.id
                         ? "border-[#1E90FF] bg-[#EBF5FF]"
                         : "border-[#DCE3EE] bg-white"
@@ -508,8 +523,11 @@ export default function PublishRideWizardPage() {
                       {v.color} {v.make} {v.model} ({v.year}) • {v.plateNumber}
                     </p>
                     <p className="text-xs text-[#5E6878]">
-                      Max {v.maxPassengerSeats} seats • Trunk: {v.trunkDescription}{" "}
-                      ({v.maxLuggageUnits} units)
+                      {t.publish.maxSeatsInfo(
+                        v.maxPassengerSeats,
+                        v.trunkDescription,
+                        v.maxLuggageUnits
+                      )}
                     </p>
                   </button>
                 ))}
@@ -518,7 +536,7 @@ export default function PublishRideWizardPage() {
 
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-                Max Luggage Units (Small=1, Medium=2, Large=3)
+                {t.publish.maxLuggageLabel}
               </label>
               <input
                 type="number"
@@ -536,25 +554,26 @@ export default function PublishRideWizardPage() {
         {step === 5 && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-[#050412]">
-              Live Tracking & ETA Privacy
+              {t.publish.livePrivacyTitle}
             </h2>
             <label className="flex cursor-pointer items-center justify-between rounded-[16px] border border-[#DCE3EE] bg-[#F7F9FC] p-4">
               <div className="flex items-start gap-3">
                 <Radio className="mt-0.5 h-5 w-5 text-[#16A34A]" />
                 <div>
                   <p className="text-sm font-bold text-[#050412]">
-                    Share Live Location & ETA with confirmed passengers
+                    {t.publish.livePrivacyToggleTitle}
                   </p>
                   <p className="mt-1 text-xs text-[#5E6878]">
-                    Strictly opt-in. When disabled, passengers only see scheduled
-                    pickup time and trip status.
+                    {t.publish.livePrivacyToggleDesc}
                   </p>
                 </div>
               </div>
               <input
                 type="checkbox"
                 checked={liveLocationSharingEnabled}
-                onChange={(e) => setLiveLocationSharingEnabled(e.target.checked)}
+                onChange={(e) =>
+                  setLiveLocationSharingEnabled(e.target.checked)
+                }
                 className="h-5 w-5 accent-[#1E90FF]"
               />
             </label>
@@ -564,7 +583,9 @@ export default function PublishRideWizardPage() {
         {/* Step 6: Ride Amenities */}
         {step === 6 && (
           <div className="space-y-4">
-            <h2 className="text-lg font-bold text-[#050412]">Ride Amenities</h2>
+            <h2 className="text-lg font-bold text-[#050412]">
+              {t.publish.amenitiesTitle}
+            </h2>
             <div className="space-y-2.5">
               {ALL_AMENITIES.filter((a) => a !== "Instant booking").map((a) => {
                 const checked = amenities.includes(a);
@@ -577,7 +598,7 @@ export default function PublishRideWizardPage() {
                         : "border-[#DCE3EE] bg-white text-[#5E6878]"
                     }`}
                   >
-                    <span>{a}</span>
+                    <span>{translateAmenity(a, lang)}</span>
                     <input
                       type="checkbox"
                       checked={checked}
@@ -595,24 +616,33 @@ export default function PublishRideWizardPage() {
         {step === 7 && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-[#050412]">
-              Review & Publish
+              {t.publish.reviewPublishTitle}
             </h2>
-            <div className="rounded-[16px] border border-[#DCE3EE] bg-[#F7F9FC] p-4 space-y-2 text-sm">
+            <div className="space-y-2 rounded-[16px] border border-[#DCE3EE] bg-[#F7F9FC] p-4 text-sm">
               <p className="text-base font-bold text-[#050412]">
-                {originName} → {destName}
+                {translatePlaceName(originName, lang)} {routeArrow(lang)}{" "}
+                {translatePlaceName(destName, lang)}
               </p>
               <p className="text-[#5E6878]">
-                Departure: {new Date(departureTime).toLocaleString()}
+                {t.publish.departureSummary}{" "}
+                {new Date(departureTime).toLocaleString(locale)}
               </p>
               <p className="text-[#5E6878]">
-                Seats: <strong>{totalSeats}</strong> • Price:{" "}
-                <strong>{price} EGP</strong> • Trunk:{" "}
-                <strong>{maxLuggageUnits} units</strong>
+                {t.publish.seatsSummary} <strong>{totalSeats}</strong> •{" "}
+                {t.publish.priceSummary}{" "}
+                <strong>{formatCurrency(price, lang)}</strong> •{" "}
+                {t.publish.trunkSummary}{" "}
+                <strong>
+                  {maxLuggageUnits} {t.publish.unitsWord}
+                </strong>
               </p>
               <p className="text-[#5E6878]">
-                Instant Booking: <strong>{instantBooking ? "Yes" : "No"}</strong>{" "}
-                • Live ETA Sharing:{" "}
-                <strong>{liveLocationSharingEnabled ? "On" : "Off"}</strong>
+                {t.publish.instantSummary}{" "}
+                <strong>{instantBooking ? t.publish.yes : t.publish.no}</strong>{" "}
+                • {t.publish.liveEtaSummary}{" "}
+                <strong>
+                  {liveLocationSharingEnabled ? t.publish.on : t.publish.off}
+                </strong>
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {amenities.map((a) => (
@@ -620,7 +650,7 @@ export default function PublishRideWizardPage() {
                     key={a}
                     className="rounded-full bg-[#EBF5FF] px-2.5 py-0.5 text-xs font-semibold text-[#1E90FF]"
                   >
-                    {a}
+                    {translateAmenity(a, lang)}
                   </span>
                 ))}
               </div>
@@ -636,8 +666,8 @@ export default function PublishRideWizardPage() {
             onClick={() => setStep((s) => Math.max(1, s - 1))}
             className="inline-flex items-center gap-1 rounded-[12px] border border-[#DCE3EE] px-4 py-2.5 text-sm font-semibold text-[#5E6878] hover:bg-[#E9EEF5] disabled:opacity-40"
           >
-            <ChevronLeft className="h-4 w-4" />
-            Back
+            <ChevronLeft className={`h-4 w-4 ${isRTL ? "rotate-180" : ""}`} />
+            {t.publish.backBtn}
           </button>
 
           {step < 7 ? (
@@ -646,8 +676,8 @@ export default function PublishRideWizardPage() {
               onClick={handleNext}
               className="along-btn-primary inline-flex items-center gap-1 px-6 py-2.5 text-sm"
             >
-              Next
-              <ChevronRight className="h-4 w-4" />
+              {t.publish.nextBtn}
+              <ChevronRight className={`h-4 w-4 ${isRTL ? "rotate-180" : ""}`} />
             </button>
           ) : (
             <button
@@ -656,7 +686,7 @@ export default function PublishRideWizardPage() {
               onClick={handlePublish}
               className="along-btn-primary px-6 py-2.5 text-sm"
             >
-              {submitting ? "Publishing..." : "Publish Ride"}
+              {submitting ? t.publish.publishingBtn : t.publish.publishRideBtn}
             </button>
           )}
         </div>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الملف الشخصي ورحلاتي | Along — شارك رحلتك على طريقتك</title>
+
+  <!-- استدعاء خط Cairo العربي وخط Plus Jakarta Sans من Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <!-- ربط ملف التنسيقات الرئيسي -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ====================================================================
+       شريط التنقل العلوي باستخدام Flexbox
+       ==================================================================== -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="index.html" class="brand-logo" aria-label="Along الرئيسية">
+        <svg width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="#050412" />
+          <path d="M14 35L22.2 14.5C23.1 12.2 26.3 12.2 27.2 14.5L34.5 35" stroke="#1E90FF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M17.5 27.5C21 25 25.5 25 29.5 27.5" stroke="#8DCCFF" stroke-width="3.4" stroke-linecap="round" />
+          <circle cx="34.5" cy="14.5" r="3.6" fill="#1E90FF" />
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name">Along</span>
+          <span class="brand-tagline">شارك رحلتك على طريقتك</span>
+        </span>
+      </a>
+
+      <nav aria-label="القائمة الرئيسية">
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link">الرئيسية</a></li>
+          <li><a href="profile.html#trips" class="nav-link">رحلاتي</a></li>
+          <li><a href="publish.html" class="nav-link">انشر رحلة</a></li>
+          <li><a href="profile.html" class="nav-link active">الملف الشخصي</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="publish.html" class="btn btn-primary btn-sm">+ انشر رحلة</a>
+        <a href="login.html" class="btn btn-secondary btn-sm">تسجيل الخروج</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       محتوى صفحة الملف الشخصي، الإحصائيات، التوثيق، التقييمات وجدول الرحلات
+       ==================================================================== -->
+  <main class="main-content">
+    <div class="container stack-lg">
+
+      <!-- 1. بطاقة الهوية الشخصية للمستخدم -->
+      <section class="card profile-header" aria-labelledby="profile-name">
+        <div class="profile-identity">
+          <span class="avatar avatar-lg" aria-hidden="true">أح</span>
+          <div>
+            <div class="driver-name-row">
+              <h1 id="profile-name">أحمد حسن</h1>
+              <span class="badge badge-verified">&#10003; هوية موثقة</span>
+              <span class="badge badge-neutral">سائق</span>
+            </div>
+            <p class="mt-sm">
+              <span class="ltr-text">ahmed@along.eg</span> &bull;
+              <span class="ltr-text">+20 101 111 2222</span> &bull; عضو منذ 2025
+            </p>
+            <p class="mt-sm text-ink">مسافر يومياً بين الزقازيق والقاهرة. قيادة هادئة، تكييف مفعّل دائماً، والتزام تام بالمواعيد.</p>
+          </div>
+        </div>
+
+        <div>
+          <a href="publish.html" class="btn btn-primary">+ انشر رحلة جديدة</a>
+        </div>
+      </section>
+
+      <!-- 2. شبكة الإحصائيات الثلاثية باستخدام CSS Grid -->
+      <section class="stats-grid" aria-label="إحصائيات الرحلات والتقييم">
+        <div class="stat-card">
+          <span class="stat-value">24</span>
+          <p class="stat-label">رحلة مكتملة</p>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-value"><span class="star-icon">&#9733;</span> 4.9</span>
+          <p class="stat-label">متوسط التقييم (18 تقييماً)</p>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-value stat-value-success">98%</span>
+          <p class="stat-label">نسبة الالتزام بالمواعيد</p>
+        </div>
+      </section>
+
+      <!-- 3. ملخص السمعة المجتمعية -->
+      <section class="overview-banner" aria-labelledby="overview-heading">
+        <h2 id="overview-heading" class="overview-title">&#10024; ملخص السمعة على Along</h2>
+        <p class="text-ink">
+          يحافظ أحمد على تقييم 4.9&#9733; عبر 18 تقييماً و24 رحلة مشاركة مكتملة. يُشيد المسافرون دائماً بدقة مواعيده،
+          نظافة السيارة، والقيادة الآمنة على الطريق السريع. عضو موثّق الهوية الحكومية على منصة Along.
+        </p>
+      </section>
+
+      <!-- 4. قائمة التحقق من التوثيق والأمان (<ul>) -->
+      <section class="card" aria-labelledby="verification-heading">
+        <h2 id="verification-heading">قائمة التحقق من الهوية والأمان</h2>
+        <p>تساعد خطوات التوثيق المكتملة على زيادة ثقة الركاب والسائقين قبل الحجز.</p>
+
+        <ul class="checklist">
+          <li class="checklist-item">&#10003; بطاقة الرقم القومي: موثّقة</li>
+          <li class="checklist-item">&#10003; البريد الإلكتروني: مؤكّد</li>
+          <li class="checklist-item">&#10003; رقم الهاتف المحمول: مؤكّد</li>
+        </ul>
+      </section>
+
+      <!-- 5. جدول HTML لعرض أحدث الحجوزات والرحلات المنشورة (<table> + <thead> + <tbody>) -->
+      <section id="trips" class="card" aria-labelledby="trips-table-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="trips-table-heading">سجل الرحلات والحجوزات الأخيرة</h2>
+            <p>ملخص الرحلات المنشورة، المقاعد المؤكدة، وطلبات قائمة الانتظار.</p>
+          </div>
+          <a href="index.html" class="btn btn-secondary btn-sm">تصفح رحلات أخرى</a>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">مسار الرحلة</th>
+                <th scope="col">التاريخ والوقت</th>
+                <th scope="col">الدور</th>
+                <th scope="col">المقاعد والشنط</th>
+                <th scope="col">التكلفة</th>
+                <th scope="col">الحالة</th>
+                <th scope="col">الإجراء</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>الزقازيق (بوابة الجامعة) &larr; القاهرة (رمسيس)</strong></td>
+                <td>6 ديسمبر 2026 &bull; 08:00 ص</td>
+                <td>سائق</td>
+                <td>محجوز 1 من 3 &bull; شنطة متوسطة (2 وحدة)</td>
+                <td><strong>95 ج.م</strong> / مقعد</td>
+                <td><span class="badge badge-confirmed">مؤكد</span></td>
+                <td><a href="ride-details.html">عرض الرحلة</a></td>
+              </tr>
+              <tr>
+                <td><strong>الزقازيق (القومية) &larr; مدينة العبور</strong></td>
+                <td>6 ديسمبر 2026 &bull; 10:00 ص</td>
+                <td>سائق</td>
+                <td>محجوز 0 من 3 &bull; 7 وحدات متاحة</td>
+                <td><strong>75 ج.م</strong> / مقعد</td>
+                <td><span class="badge badge-instant">متاحة</span></td>
+                <td><a href="ride-details.html">عرض الرحلة</a></td>
+              </tr>
+              <tr>
+                <td><strong>القاهرة الجديدة &larr; القرية الذكية</strong></td>
+                <td>6 ديسمبر 2026 &bull; 08:00 ص</td>
+                <td>راكب</td>
+                <td>مقعد واحد &bull; شنطة صغيرة (1 وحدة)</td>
+                <td><strong>85 ج.م</strong></td>
+                <td><span class="badge badge-standby">قائمة الانتظار</span></td>
+                <td><a href="ride-details.html">متابعة الطلب</a></td>
+              </tr>
+              <tr>
+                <td><strong>محطة قطار الزقازيق &larr; مصر الجديدة</strong></td>
+                <td>3 ديسمبر 2026 &bull; 08:00 ص</td>
+                <td>سائق</td>
+                <td>مقعدان &bull; 3 وحدات مستخدمة</td>
+                <td><strong>180 ج.م</strong> محصّلة</td>
+                <td><span class="badge badge-neutral">مكتملة</span></td>
+                <td><a href="ride-details.html">التفاصيل</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. قسم تقييمات وآراء المسافرين -->
+      <section class="card" aria-labelledby="reviews-heading">
+        <h2 id="reviews-heading">آراء وتقييمات المسافرين (2)</h2>
+        <div class="reviews-grid">
+
+          <article class="review-card">
+            <div class="review-top">
+              <span>سلمى محمود</span>
+              <span class="star-icon">&#9733;&#9733;&#9733;&#9733;&#9733; 5.0</span>
+            </div>
+            <div class="ride-tags mb-md">
+              <span class="badge badge-verified">ملتزم بالمواعيد</span>
+              <span class="badge badge-verified">سيارة نظيفة</span>
+              <span class="badge badge-verified">قيادة آمنة</span>
+            </div>
+            <p class="text-ink">"رحلة مريحة جداً من الزقازيق إلى مصر الجديدة والتزام رائع بالموعد أمام بوابة الجامعة!"</p>
+          </article>
+
+          <article class="review-card">
+            <div class="review-top">
+              <span>يوسف عادل</span>
+              <span class="star-icon">&#9733;&#9733;&#9733;&#9733;&#9733; 5.0</span>
+            </div>
+            <div class="ride-tags mb-md">
+              <span class="badge badge-verified">ملتزم بالمواعيد</span>
+              <span class="badge badge-verified">رحلة مريحة</span>
+            </div>
+            <p class="text-ink">"تكييف ممتاز طوال الطريق ومساحة كافية جداً في الشنطة الخلفية لحقيبة السفر."</p>
+          </article>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ====================================================================
+       تذييل الصفحة السفلي
+       ==================================================================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 <strong>Along لمشاركة الرحلات</strong> &mdash; شارك رحلتك على طريقتك.</p>
+      <ul class="footer-links">
+        <li><a href="index.html">الرئيسية</a></li>
+        <li><a href="publish.html">انشر رحلة</a></li>
+        <li><a href="profile.html">الملف الشخصي</a></li>
+        <li><a href="login.html">تسجيل الدخول</a></li>
+        <li><a href="register.html">إنشاء حساب</a></li>
+      </ul>
+    </div>
+  </footer>
+
+</body>
+</html>

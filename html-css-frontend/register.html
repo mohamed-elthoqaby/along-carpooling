@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إنشاء حساب جديد | Along — شارك رحلتك على طريقتك</title>
+
+  <!-- استدعاء خط Cairo العربي وخط Plus Jakarta Sans من Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <!-- ربط ملف التنسيقات الرئيسي -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ====================================================================
+       شريط التنقل العلوي باستخدام Flexbox
+       ==================================================================== -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="index.html" class="brand-logo" aria-label="Along الرئيسية">
+        <svg width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="#050412" />
+          <path d="M14 35L22.2 14.5C23.1 12.2 26.3 12.2 27.2 14.5L34.5 35" stroke="#1E90FF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M17.5 27.5C21 25 25.5 25 29.5 27.5" stroke="#8DCCFF" stroke-width="3.4" stroke-linecap="round" />
+          <circle cx="34.5" cy="14.5" r="3.6" fill="#1E90FF" />
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name">Along</span>
+          <span class="brand-tagline">شارك رحلتك على طريقتك</span>
+        </span>
+      </a>
+
+      <nav aria-label="القائمة الرئيسية">
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link">الرئيسية</a></li>
+          <li><a href="profile.html#trips" class="nav-link">رحلاتي</a></li>
+          <li><a href="publish.html" class="nav-link">انشر رحلة</a></li>
+          <li><a href="profile.html" class="nav-link">الملف الشخصي</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="login.html" class="btn btn-secondary btn-sm">تسجيل الدخول</a>
+        <a href="register.html" class="btn btn-primary btn-sm">إنشاء حساب</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       بطاقة إنشاء حساب جديد المتمركزة بالمنتصف باستخدام Flexbox
+       ==================================================================== -->
+  <main class="auth-container">
+    <section class="auth-card" aria-labelledby="register-heading">
+
+      <div class="auth-header">
+        <a href="index.html" class="brand-logo" aria-label="Along الرئيسية">
+          <svg width="44" height="44" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="48" height="48" rx="12" fill="#050412" />
+            <path d="M14 35L22.2 14.5C23.1 12.2 26.3 12.2 27.2 14.5L34.5 35" stroke="#1E90FF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M17.5 27.5C21 25 25.5 25 29.5 27.5" stroke="#8DCCFF" stroke-width="3.4" stroke-linecap="round" />
+            <circle cx="34.5" cy="14.5" r="3.6" fill="#1E90FF" />
+          </svg>
+          <span class="brand-text">
+            <span class="brand-name">Along</span>
+            <span class="brand-tagline">شارك رحلتك على طريقتك</span>
+          </span>
+        </a>
+        <h1 id="register-heading">إنشاء حساب في Along</h1>
+        <p>اختر نوع حسابك للبدء في حجز المقاعد أو عرض الرحلات بين المدن.</p>
+      </div>
+
+      <!-- نموذج التسجيل باستخدام عناصر HTML5 القياسية -->
+      <form action="profile.html" method="get" class="auth-form">
+
+        <!-- اختيار نوع الحساب (راكب / سائق) عبر أزرار راديو -->
+        <div class="form-group">
+          <span class="field-label">أرغب في التسجيل كـ</span>
+          <div class="choice-grid-2">
+            <label class="choice-card" for="role-passenger">
+              <input type="radio" id="role-passenger" name="role" value="PASSENGER" checked>
+              <span>
+                <span class="choice-title">راكب</span>
+                <span class="choice-desc">ابحث عن رحلات واحجز مقعدك</span>
+              </span>
+            </label>
+
+            <label class="choice-card" for="role-driver">
+              <input type="radio" id="role-driver" name="role" value="DRIVER">
+              <span>
+                <span class="choice-title">سائق</span>
+                <span class="choice-desc">انشر رحلاتك وشارك التكلفة</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-name" class="field-label">الاسم الكامل</label>
+          <input
+            type="text"
+            id="reg-name"
+            name="name"
+            class="form-control"
+            placeholder="مثال: سلمى محمود"
+            minlength="2"
+            autocomplete="name"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="reg-email" class="field-label">البريد الإلكتروني</label>
+          <input
+            type="email"
+            id="reg-email"
+            name="email"
+            dir="ltr"
+            class="form-control"
+            placeholder="salma@along.eg"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="reg-phone" class="field-label">رقم الهاتف المحمول</label>
+          <input
+            type="tel"
+            id="reg-phone"
+            name="phone"
+            dir="ltr"
+            class="form-control"
+            placeholder="+20 101 111 2222"
+            autocomplete="tel"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="reg-password" class="field-label">كلمة المرور</label>
+          <input
+            type="password"
+            id="reg-password"
+            name="password"
+            dir="ltr"
+            class="form-control"
+            placeholder="8 أحرف على الأقل"
+            minlength="8"
+            autocomplete="new-password"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="reg-bio" class="field-label">نبذة مختصرة عنك (اختياري)</label>
+          <input
+            type="text"
+            id="reg-bio"
+            name="bio"
+            class="form-control"
+            placeholder="أسافر أسبوعياً بين الزقازيق والقاهرة، ملتزم بالمواعيد"
+          >
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">إنشاء الحساب الآن</button>
+      </form>
+
+      <div class="auth-footer">
+        <p>لديك حساب بالفعل؟ <a href="login.html"><strong>تسجيل الدخول</strong></a></p>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ====================================================================
+       تذييل الصفحة السفلي
+       ==================================================================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 <strong>Along لمشاركة الرحلات</strong> &mdash; شارك رحلتك على طريقتك.</p>
+      <ul class="footer-links">
+        <li><a href="index.html">الرئيسية</a></li>
+        <li><a href="publish.html">انشر رحلة</a></li>
+        <li><a href="profile.html">الملف الشخصي</a></li>
+        <li><a href="login.html">تسجيل الدخول</a></li>
+        <li><a href="register.html">إنشاء حساب</a></li>
+      </ul>
+    </div>
+  </footer>
+
+</body>
+</html>

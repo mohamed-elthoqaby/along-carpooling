@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { AlongLogo } from "@/components/ui/AlongLogo";
+import { translateRole } from "@/lib/i18n";
 import { useDirection } from "./DirectionContext";
 
 export interface ShellUser {
@@ -55,7 +56,7 @@ export function useAppShell() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { dir, toggleDirection } = useDirection();
+  const { lang, isRTL, t, toggleDirection } = useDirection();
 
   const [user, setUser] = useState<ShellUser | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -121,7 +122,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Top Brand Mark */}
           <Link
             href="/"
-            title="Along — Carpool your way."
+            title={`Along — ${t.brand.tagline}`}
             className="transition hover:scale-105"
           >
             <AlongLogo size={40} showWordmark={false} />
@@ -134,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <Link
               href="/"
-              title="Explore Map"
+              title={t.nav.explore}
               className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
                 isActive("/")
                   ? "bg-[#EBF5FF] text-[#1E90FF]"
@@ -146,7 +147,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <Link
               href="/rides"
-              title="Your Rides"
+              title={t.nav.yourRides}
               className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
                 isActive("/rides") || isActive("/dashboard")
                   ? "bg-[#EBF5FF] text-[#1E90FF]"
@@ -158,7 +159,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <Link
               href="/publish"
-              title="Publish Ride"
+              title={t.nav.publish}
               className="my-1 flex h-12 w-12 items-center justify-center rounded-full bg-[#1E90FF] text-white shadow-[0_6px_20px_rgba(30,144,255,0.3)] transition hover:bg-[#1574D6] active:scale-95"
             >
               <Plus className="h-6 w-6" strokeWidth={2.5} />
@@ -166,7 +167,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <Link
               href="/chat"
-              title="Messages"
+              title={t.nav.chat}
               className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
                 isActive("/chat")
                   ? "bg-[#EBF5FF] text-[#1E90FF]"
@@ -178,7 +179,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <Link
               href="/profile"
-              title="Profile"
+              title={t.nav.profile}
               className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
                 isActive("/profile")
                   ? "bg-[#EBF5FF] text-[#1E90FF]"
@@ -191,7 +192,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {user?.role === "ADMIN" && (
               <Link
                 href="/admin"
-                title="Admin Console"
+                title={t.nav.admin}
                 className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
                   isActive("/admin")
                     ? "bg-[#EBF5FF] text-[#1E90FF]"
@@ -208,17 +209,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={toggleDirection}
-              title={`Switch to ${dir === "ltr" ? "Arabic (RTL)" : "English (LTR)"}`}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE3EE] bg-[#F7F9FC] text-[11px] font-extrabold text-[#050412] hover:border-[#1E90FF] hover:text-[#1E90FF]"
+              title={t.nav.switchLangTitle}
+              className="flex h-9 w-11 items-center justify-center rounded-lg border border-[#DCE3EE] bg-[#F7F9FC] text-[11px] font-extrabold text-[#050412] hover:border-[#1E90FF] hover:text-[#1E90FF]"
             >
-              {dir === "ltr" ? "AR" : "EN"}
+              {t.nav.toggleBadge}
             </button>
 
             {user ? (
               <>
                 <Link
                   href="/profile"
-                  title={`${user.name} (${user.role})`}
+                  title={`${user.name} (${translateRole(user.role, lang)})`}
                   className="flex h-9 w-9 items-center justify-center rounded-full bg-[#050412] text-xs font-bold text-white"
                 >
                   {initials}
@@ -226,7 +227,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  title="Logout"
+                  title={t.nav.logout}
                   className="flex h-9 w-9 items-center justify-center rounded-lg text-[#5E6878] hover:bg-[#FEE2E2] hover:text-[#DC2626]"
                 >
                   <LogOut className="h-4 w-4" />
@@ -236,27 +237,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <>
                 <Link
                   href="/login"
-                  title="Sign In"
-                  className={`flex flex-col items-center justify-center rounded-xl px-2 py-1.5 text-[10px] font-bold transition ${
+                  title={t.nav.signIn}
+                  className={`flex flex-col items-center justify-center rounded-xl px-1.5 py-1.5 text-center text-[10px] font-bold transition ${
                     isActive("/login")
                       ? "bg-[#1E90FF] text-white"
                       : "bg-[#EBF5FF] text-[#1E90FF] hover:bg-[#1E90FF] hover:text-white"
                   }`}
                 >
                   <LogIn className="h-4 w-4" />
-                  <span className="mt-0.5">Sign In</span>
+                  <span className="mt-0.5 leading-tight">{t.nav.signIn}</span>
                 </Link>
                 <Link
                   href="/register"
-                  title="Register Account"
-                  className={`flex flex-col items-center justify-center rounded-xl px-1.5 py-1.5 text-[10px] font-bold transition ${
+                  title={t.nav.join}
+                  className={`flex flex-col items-center justify-center rounded-xl px-1.5 py-1.5 text-center text-[10px] font-bold transition ${
                     isActive("/register")
                       ? "bg-[#1E90FF] text-white"
                       : "bg-[#050412] text-white hover:opacity-90"
                   }`}
                 >
                   <UserPlus className="h-4 w-4" />
-                  <span className="mt-0.5">Join</span>
+                  <span className="mt-0.5 leading-tight">{t.nav.join}</span>
                 </Link>
               </>
             )}
@@ -271,7 +272,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                aria-label="Open menu"
+                aria-label={t.nav.openMenu}
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F9FC] text-[#050412]"
               >
                 <Menu className="h-5 w-5" />
@@ -285,15 +286,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     href="/login"
                     className="rounded-lg bg-[#1E90FF] px-2.5 py-1.5 text-xs font-bold text-white"
                   >
-                    Sign In
+                    {t.nav.signIn}
                   </Link>
                 )}
                 <button
                   type="button"
                   onClick={toggleDirection}
-                  className="rounded-lg border border-[#DCE3EE] px-2 py-1 text-xs font-bold text-[#050412]"
+                  className="rounded-lg border border-[#DCE3EE] px-2.5 py-1 text-xs font-bold text-[#050412]"
                 >
-                  {dir === "ltr" ? "AR" : "EN"}
+                  {t.nav.toggleBadge}
                 </button>
               </div>
             </header>
@@ -329,7 +330,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
-                  aria-label="Close menu"
+                  aria-label={t.nav.closeMenu}
                   className="rounded-full p-1.5 text-[#5E6878] hover:bg-[#E9EEF5]"
                 >
                   <X className="h-5 w-5" />
@@ -356,7 +357,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </div>
                       <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[#5E6878]">
                         <span className="rounded bg-[#EBF5FF] px-1.5 py-0.5 text-[10px] font-bold text-[#1E90FF]">
-                          {user.role}
+                          {translateRole(user.role, lang)}
                         </span>
                         <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />
                         <span className="font-semibold text-[#050412]">
@@ -367,7 +368,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </div>
                     </div>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-[#5E6878]" />
+                  <ChevronRight
+                    className={`h-4 w-4 text-[#5E6878] ${
+                      isRTL ? "rotate-180" : ""
+                    }`}
+                  />
                 </Link>
               )}
             </div>
@@ -383,7 +388,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <MapPin className="h-5 w-5 text-[#1E90FF]" />
-                Explore Rides
+                {t.nav.explore}
               </Link>
 
               <Link
@@ -395,7 +400,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <CalendarCheck className="h-5 w-5 text-[#5E6878]" />
-                Your Rides & History
+                {t.nav.yourRides}
               </Link>
 
               <Link
@@ -407,7 +412,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <MessageCircle className="h-5 w-5 text-[#5E6878]" />
-                Messages & Chat
+                {t.nav.chat}
+              </Link>
+
+              <Link
+                href="/profile"
+                className={`flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold ${
+                  isActive("/profile")
+                    ? "bg-[#EBF5FF] text-[#1E90FF]"
+                    : "text-[#050412] hover:bg-[#F7F9FC]"
+                }`}
+              >
+                <User className="h-5 w-5 text-[#5E6878]" />
+                {t.nav.profile}
               </Link>
 
               <Link
@@ -415,7 +432,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold text-[#050412] hover:bg-[#F7F9FC]"
               >
                 <ShieldCheck className="h-5 w-5 text-[#5E6878]" />
-                Verification & Safety
+                {t.nav.verificationSafety}
               </Link>
 
               <button
@@ -425,10 +442,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <span className="flex items-center gap-3">
                   <Globe className="h-5 w-5 text-[#5E6878]" />
-                  Language & Direction
+                  {t.nav.langLabel}
                 </span>
                 <span className="rounded-full bg-[#E9EEF5] px-2.5 py-0.5 text-xs font-bold text-[#1E90FF]">
-                  {dir === "ltr" ? "EN · LTR" : "AR · RTL"}
+                  {t.nav.drawerLangBadge}
                 </span>
               </button>
 
@@ -438,19 +455,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className="flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold text-[#050412] hover:bg-[#F7F9FC]"
                 >
                   <Shield className="h-5 w-5 text-[#1E90FF]" />
-                  Admin Panel
+                  {t.nav.admin}
                 </Link>
               )}
 
-              {user && (
+              {user ? (
                 <button
                   type="button"
                   onClick={handleLogout}
                   className="flex w-full items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold text-[#DC2626] hover:bg-[#FEE2E2]"
                 >
                   <LogOut className="h-5 w-5" />
-                  Logout
+                  {t.nav.logout}
                 </button>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    className="flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold text-[#050412] hover:bg-[#F7F9FC]"
+                  >
+                    <LogIn className="h-5 w-5 text-[#1E90FF]" />
+                    {t.nav.signIn}
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold text-[#050412] hover:bg-[#F7F9FC]"
+                  >
+                    <UserPlus className="h-5 w-5 text-[#1E90FF]" />
+                    {t.nav.register}
+                  </Link>
+                </>
               )}
             </nav>
 
@@ -461,7 +495,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="along-btn-primary flex h-12 w-full items-center justify-center gap-2 text-[15px] shadow-[0_6px_20px_rgba(30,144,255,0.28)]"
               >
                 <Plus className="h-5 w-5" strokeWidth={2.5} />
-                Driver Mode · Publish Ride
+                {t.nav.driverModePublish}
               </Link>
             </div>
           </aside>

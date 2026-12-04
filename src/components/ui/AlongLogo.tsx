@@ -1,4 +1,7 @@
+"use client";
+
 import React from "react";
+import { useDirection } from "@/components/shell/DirectionContext";
 
 interface AlongLogoProps {
   size?: number;
@@ -11,6 +14,8 @@ export function AlongLogo({
   showWordmark = true,
   showTagline = false,
 }: AlongLogoProps) {
+  const { t } = useDirection();
+
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
       <svg
@@ -48,8 +53,8 @@ export function AlongLogo({
             Along
           </span>
           {showTagline && (
-            <span className="mt-0.5 text-[11px] font-medium text-[#5E6878]">
-              Carpool your way.
+            <span className="mt-1 text-[11px] font-semibold text-[#5E6878]">
+              {t.brand.tagline}
             </span>
           )}
         </span>

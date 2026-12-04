@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { BadgeCheck, Clock, MapPin, Star, Users, Zap } from "lucide-react";
+import { useDirection } from "@/components/shell/DirectionContext";
+import { translateAmenity, translatePlaceName } from "@/lib/i18n";
 
 export interface RideCardData {
   id: string;
@@ -28,20 +30,30 @@ interface RideCardProps {
   ride: RideCardData;
   selected?: boolean;
   onSelect?: () => void;
-  statusBadge?: { label: string; tone: "confirmed" | "standby" | "pending" | "cancelled" };
+  statusBadge?: {
+    label: string;
+    tone: "confirmed" | "standby" | "pending" | "cancelled";
+  };
 }
 
-function formatTime(iso: string) {
+function formatTime(iso: string, locale: string) {
   const d = new Date(iso);
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
 
-function formatDate(iso: string) {
+function formatDate(iso: string, locale: string) {
   const d = new Date(iso);
-  return d.toLocaleDateString([], { month: "short", day: "numeric" });
+  return d.toLocaleDateString(locale, { month: "short", day: "numeric" });
 }
 
-export function RideCard({ ride, selected, onSelect, statusBadge }: RideCardProps) {
+export function RideCard({
+  ride,
+  selected,
+  onSelect,
+  statusBadge,
+}: RideCardProps) {
+  const { lang, t } = useDirection();
+  const locale = lang === "ar" ? "ar-EG" : "en-US";
   const isFull = ride.availableSeats <= 0;
   const initials = ride.driver.name
     .split(" ")
@@ -72,14 +84,14 @@ export function RideCard({ ride, selected, onSelect, statusBadge }: RideCardProp
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-[#1E90FF]">
-                  {formatTime(ride.departureTime)}
+                  {formatTime(ride.departureTime, locale)}
                 </span>
                 <span className="text-[11px] font-medium text-[#5E6878]">
-                  {formatDate(ride.departureTime)}
+                  {formatDate(ride.departureTime, locale)}
                 </span>
               </div>
               <p className="truncate text-[15px] font-semibold text-[#050412]">
-                {ride.originName}
+                {translatePlaceName(ride.originName, lang)}
               </p>
             </div>
 
@@ -87,20 +99,24 @@ export function RideCard({ ride, selected, onSelect, statusBadge }: RideCardProp
               {ride.estimatedArrivalTime && (
                 <span className="flex items-center gap-1 text-[11px] font-medium text-[#5E6878]">
                   <Clock className="h-3 w-3" />
-                  Est. {formatTime(ride.estimatedArrivalTime)}
+                  {t.rideCard.estPrefix}{" "}
+                  {formatTime(ride.estimatedArrivalTime, locale)}
                 </span>
               )}
               <p className="truncate text-[15px] font-semibold text-[#050412]">
-                {ride.destName}
+                {translatePlaceName(ride.destName, lang)}
               </p>
             </div>
           </div>
         </div>
 
         {/* Price & Seats */}
-        <div className="shrink-0 text-right">
+        <div className="shrink-0 text-end">
           <p className="text-[18px] font-extrabold text-[#050412]">
-            {ride.price} <span className="text-xs font-semibold text-[#5E6878]">EGP</span>
+            {ride.price}{" "}
+            <span className="text-xs font-semibold text-[#5E6878]">
+              {t.rideCard.perSeat}
+            </span>
           </p>
           <p
             className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${
@@ -108,7 +124,9 @@ export function RideCard({ ride, selected, onSelect, statusBadge }: RideCardProp
             }`}
           >
             <Users className="h-3.5 w-3.5" />
-            {isFull ? "Full (Standby)" : `${ride.availableSeats} seat${ride.availableSeats > 1 ? "s" : ""} left`}
+            {isFull
+              ? t.rideCard.fullStandby
+              : t.rideCard.seatsLeft(ride.availableSeats)}
           </p>
         </div>
       </div>
@@ -130,7 +148,7 @@ export function RideCard({ ride, selected, onSelect, statusBadge }: RideCardProp
               {ride.driver.kycStatus === "VERIFIED" && (
                 <BadgeCheck
                   className="h-4 w-4 text-[#1E90FF]"
-                  aria-label="Verified ID"
+                  aria-label={t.rideCard.verifiedAria}
                 />
               )}
             </div>
@@ -140,7 +158,7 @@ export function RideCard({ ride, selected, onSelect, statusBadge }: RideCardProp
                 {ride.driverAverageRating !== null &&
                 ride.driverAverageRating !== undefined
                   ? ride.driverAverageRating.toFixed(1)
-                  : "New"}
+                  : t.rideCard.newDriver}
               </span>
               {ride.driverReviewCount ? (
                 <span>({ride.driverReviewCount})</span>
@@ -153,7 +171,7 @@ export function RideCard({ ride, selected, onSelect, statusBadge }: RideCardProp
           {ride.instantBooking && (
             <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF5FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E90FF]">
               <Zap className="h-3 w-3" />
-              Instant
+              {t.rideCard.instant}
             </span>
           )}
 
@@ -173,21 +191,24 @@ export function RideCard({ ride, selected, onSelect, statusBadge }: RideCardProp
             </span>
           )}
 
-          {ride.amenities?.slice(0, 2).map((a) => (
-            <span
-              key={a}
-              className="rounded-full bg-[#E9EEF5] px-2.5 py-0.5 text-[11px] font-medium text-[#5E6878]"
-            >
-              {a}
-            </span>
-          ))}
+          {ride.amenities
+            ?.filter((a) => a !== "Instant booking")
+            .slice(0, 2)
+            .map((a) => (
+              <span
+                key={a}
+                className="rounded-full bg-[#E9EEF5] px-2.5 py-0.5 text-[11px] font-medium text-[#5E6878]"
+              >
+                {translateAmenity(a, lang)}
+              </span>
+            ))}
 
           <Link
             href={`/rides/${ride.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="ml-1 rounded-lg bg-[#050412] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+            className="ms-1 rounded-lg bg-[#050412] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
           >
-            {isFull ? "Standby" : "Details"}
+            {isFull ? t.rideCard.standbyBtn : t.rideCard.detailsBtn}
           </Link>
         </div>
       </div>

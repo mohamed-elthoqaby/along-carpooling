@@ -15,6 +15,17 @@ import {
 } from "lucide-react";
 import { AlongMap } from "@/components/map/AlongMap";
 import { useAppShell } from "@/components/shell/AppShell";
+import { useDirection } from "@/components/shell/DirectionContext";
+import {
+  formatLuggageFit,
+  routeArrow,
+  translateAmenity,
+  translateApiError,
+  translateLuggageSize,
+  translatePlaceName,
+  translateReviewTag,
+  translateRideStatus,
+} from "@/lib/i18n";
 import type { LuggageFitResult, LuggageSizeType } from "@/lib/luggage";
 
 interface RideDetail {
@@ -73,17 +84,7 @@ interface RideDetail {
   }>;
 }
 
-const LUGGAGE_OPTIONS: Array<{
-  size: LuggageSizeType;
-  label: string;
-  hint: string;
-  units: number;
-}> = [
-  { size: "NONE", label: "No Bag", hint: "Personal item only", units: 0 },
-  { size: "SMALL", label: "Small", hint: "Backpack / tote (1u)", units: 1 },
-  { size: "MEDIUM", label: "Medium", hint: "Carry-on (2u)", units: 2 },
-  { size: "LARGE", label: "Large", hint: "Checked bag (3u)", units: 3 },
-];
+const LUGGAGE_SIZES: LuggageSizeType[] = ["NONE", "SMALL", "MEDIUM", "LARGE"];
 
 const REVIEW_TAGS = [
   "Punctual",
@@ -97,6 +98,9 @@ function RideDetailsContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAppShell();
+  const { lang, t } = useDirection();
+  const locale = lang === "ar" ? "ar-EG" : "en-US";
+
   const [ride, setRide] = useState<RideDetail | null>(null);
   const [seatsInput, setSeatsInput] = useState("1");
   const [luggageSize, setLuggageSize] = useState<LuggageSizeType>("SMALL");
@@ -174,17 +178,17 @@ function RideDetailsContent() {
           router.push("/login");
           return;
         }
-        setBookingErr(data.error || "Booking failed");
+        setBookingErr(translateApiError(data.error || "Booking failed", lang));
         return;
       }
       setBookingMsg(
         data.booking.status === "CONFIRMED"
-          ? "Instant Booking Confirmed! Simulated payment completed & trip chat opened."
-          : "Booking request submitted! Waiting for driver approval."
+          ? t.rideDetail.confirmedMsg
+          : t.rideDetail.pendingMsg
       );
       loadRide();
     } catch {
-      setBookingErr("Network error while booking");
+      setBookingErr(t.rideDetail.networkErr);
     } finally {
       setSubmitting(false);
     }
@@ -206,12 +210,12 @@ function RideDetailsContent() {
           router.push("/login");
           return;
         }
-        setBookingErr(data.error || "Could not join standby queue");
+        setBookingErr(
+          translateApiError(data.error || "Could not join standby queue", lang)
+        );
         return;
       }
-      setBookingMsg(
-        "Joined Standby Queue (WAITING). If a seat opens, you'll receive an offer in Your Rides!"
-      );
+      setBookingMsg(t.rideDetail.standbyJoinedMsg);
       loadRide();
     } finally {
       setSubmitting(false);
@@ -255,13 +259,13 @@ function RideDetailsContent() {
         if (res.status === 409) {
           setReviewSubmitted(true);
         }
-        setReviewErr(data.error || "Could not submit review");
+        setReviewErr(
+          translateApiError(data.error || "Could not submit review", lang)
+        );
         return;
       }
       setReviewSubmitted(true);
-      setReviewMsg(
-        "Review published! Thank you for helping the Along community."
-      );
+      setReviewMsg(t.rideDetail.reviewPublishedMsg);
       setComment("");
       await loadRide();
     } finally {
@@ -272,7 +276,7 @@ function RideDetailsContent() {
   if (!ride) {
     return (
       <p className="py-10 text-center text-sm text-[#5E6878]">
-        Loading ride details...
+        {t.rideDetail.loading}
       </p>
     );
   }
@@ -288,6 +292,15 @@ function RideDetailsContent() {
           ride.driver.reviewsReceived.some((r) => r.reviewer?.id === user.id))
     );
 
+  const luggageHints: Record<LuggageSizeType, string> = {
+    NONE: t.rideDetail.luggageNoneHint,
+    SMALL: t.rideDetail.luggageSmallHint,
+    MEDIUM: t.rideDetail.luggageMediumHint,
+    LARGE: t.rideDetail.luggageLargeHint,
+  };
+
+  const localizedFit = luggageFit ? formatLuggageFit(luggageFit, lang) : null;
+
   return (
     <div className="space-y-6">
       {/* Header Summary Card */}
@@ -295,25 +308,27 @@ function RideDetailsContent() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-[#E9EEF5] px-2.5 py-0.5 text-xs font-semibold text-[#050412]">
-              {ride.status}
+              {translateRideStatus(ride.status, lang)}
             </span>
             {ride.instantBooking && (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF5FF] px-2.5 py-0.5 text-xs font-semibold text-[#1E90FF]">
-                <Zap className="h-3 w-3" /> Instant Booking
+                <Zap className="h-3 w-3" /> {t.rideDetail.instantBadge}
               </span>
             )}
             {ride.liveLocationSharingEnabled && (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-semibold text-[#16A34A]">
-                <Radio className="h-3 w-3" /> Live ETA Enabled
+                <Radio className="h-3 w-3" /> {t.rideDetail.liveEtaBadge}
               </span>
             )}
           </div>
           <h1 className="mt-3 text-[22px] font-bold text-[#050412]">
-            {ride.originName} → {ride.destName}
+            {translatePlaceName(ride.originName, lang)} {routeArrow(lang)}{" "}
+            {translatePlaceName(ride.destName, lang)}
           </h1>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-[#5E6878]">
             <Clock className="h-4 w-4 text-[#1E90FF]" />
-            Departure: {new Date(ride.departureTime).toLocaleString()}
+            {t.rideDetail.departurePrefix}{" "}
+            {new Date(ride.departureTime).toLocaleString(locale)}
           </p>
           {ride.amenities.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -322,22 +337,27 @@ function RideDetailsContent() {
                   key={a}
                   className="rounded-full bg-[#E9EEF5] px-3 py-1 text-xs font-medium text-[#050412]"
                 >
-                  {a}
+                  {translateAmenity(a, lang)}
                 </span>
               ))}
             </div>
           )}
         </div>
 
-        <div className="text-right">
+        <div className="text-end">
           <p className="text-2xl font-extrabold text-[#050412]">
             {ride.price}{" "}
-            <span className="text-sm font-semibold text-[#5E6878]">EGP / seat</span>
+            <span className="text-sm font-semibold text-[#5E6878]">
+              {t.rideDetail.perSeatLabel}
+            </span>
           </p>
           <p className="mt-1 text-sm font-semibold text-[#1E90FF]">
             {isFull
-              ? `Full • ${ride.standbyCount} on Standby`
-              : `${ride.availableSeats} of ${ride.totalSeats} seats available`}
+              ? t.rideDetail.fullStandbyCount(ride.standbyCount)
+              : t.rideDetail.seatsAvailableOf(
+                  ride.availableSeats,
+                  ride.totalSeats
+                )}
           </p>
         </div>
       </div>
@@ -353,14 +373,14 @@ function RideDetailsContent() {
                 id: "origin",
                 lat: ride.originLat,
                 lng: ride.originLng,
-                label: ride.originName,
+                label: translatePlaceName(ride.originName, lang),
                 kind: "origin",
               },
               {
                 id: "dest",
                 lat: ride.destLat,
                 lng: ride.destLng,
-                label: ride.destName,
+                label: translatePlaceName(ride.destName, lang),
                 kind: "dest",
               },
             ]}
@@ -375,7 +395,7 @@ function RideDetailsContent() {
           />
 
           {/* Driver & Vehicle Info */}
-          <div className="along-card p-5 space-y-3">
+          <div className="along-card space-y-3 p-5">
             <div className="flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-1.5">
@@ -384,15 +404,19 @@ function RideDetailsContent() {
                   </h2>
                   {ride.driver.kycStatus === "VERIFIED" && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF5FF] px-2 py-0.5 text-[11px] font-semibold text-[#1E90FF]">
-                      <BadgeCheck className="h-3.5 w-3.5" /> Verified ID
+                      <BadgeCheck className="h-3.5 w-3.5" />{" "}
+                      {t.rideDetail.verifiedId}
                     </span>
                   )}
                 </div>
                 <p className="mt-0.5 flex items-center gap-1 text-xs text-[#5E6878]">
                   <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
                   {ride.driverAverageRating !== null
-                    ? `${ride.driverAverageRating} / 5 (${ride.driverReviewCount} reviews)`
-                    : "New driver on Along"}
+                    ? t.rideDetail.reviewsCount(
+                        ride.driverAverageRating,
+                        ride.driverReviewCount
+                      )
+                    : t.rideDetail.newDriverOnAlong}
                 </p>
               </div>
 
@@ -402,7 +426,7 @@ function RideDetailsContent() {
                 className="along-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
               >
                 <MessageCircle className="h-4 w-4" />
-                Chat
+                {t.rideDetail.chatBtn}
               </button>
             </div>
 
@@ -417,9 +441,11 @@ function RideDetailsContent() {
                   {ride.vehicle.year}) • {ride.vehicle.plateNumber}
                 </p>
                 <p className="mt-1 text-[#5E6878]">
-                  Trunk: {ride.vehicle.trunkDescription} (Capacity:{" "}
-                  {ride.maxLuggageUnits} units, Currently used:{" "}
-                  {ride.usedLuggageUnits} units)
+                  {t.rideDetail.trunkPrefix} {ride.vehicle.trunkDescription}{" "}
+                  {t.rideDetail.trunkCapacityUsed(
+                    ride.maxLuggageUnits,
+                    ride.usedLuggageUnits
+                  )}
                 </p>
               </div>
             )}
@@ -429,9 +455,11 @@ function RideDetailsContent() {
         {/* Right Column: Luggage Fit Check + Booking / Standby */}
         <div className="space-y-5">
           {ride.status === "OPEN" && (
-            <form onSubmit={handleBook} className="along-card p-5 space-y-4">
+            <form onSubmit={handleBook} className="along-card space-y-4 p-5">
               <h2 className="text-[18px] font-bold text-[#050412]">
-                {isFull ? "Join Standby Queue" : "Select Seats & Luggage"}
+                {isFull
+                  ? t.rideDetail.joinStandbyTitle
+                  : t.rideDetail.selectSeatsLuggage}
               </h2>
 
               {bookingErr && (
@@ -448,7 +476,7 @@ function RideDetailsContent() {
               {/* Seats */}
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-                  Seats Needed
+                  {t.rideDetail.seatsNeeded}
                 </label>
                 <input
                   type="number"
@@ -472,26 +500,28 @@ function RideDetailsContent() {
               <div>
                 <label className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
                   <Briefcase className="h-3.5 w-3.5 text-[#1E90FF]" />
-                  Luggage Size (Smart Trunk Fit Check)
+                  {t.rideDetail.luggageTitle}
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
-                  {LUGGAGE_OPTIONS.map((opt) => {
-                    const active = luggageSize === opt.size;
+                  {LUGGAGE_SIZES.map((size) => {
+                    const active = luggageSize === size;
                     return (
                       <button
-                        key={opt.size}
+                        key={size}
                         type="button"
-                        onClick={() => setLuggageSize(opt.size)}
-                        className={`rounded-[12px] border p-3 text-left transition ${
+                        onClick={() => setLuggageSize(size)}
+                        className={`rounded-[12px] border p-3 text-start transition ${
                           active
                             ? "border-[#1E90FF] bg-[#EBF5FF]"
                             : "border-[#DCE3EE] bg-white hover:bg-[#F7F9FC]"
                         }`}
                       >
                         <p className="text-sm font-bold text-[#050412]">
-                          {opt.label}
+                          {translateLuggageSize(size, lang)}
                         </p>
-                        <p className="text-[11px] text-[#5E6878]">{opt.hint}</p>
+                        <p className="text-[11px] text-[#5E6878]">
+                          {luggageHints[size]}
+                        </p>
                       </button>
                     );
                   })}
@@ -499,7 +529,7 @@ function RideDetailsContent() {
               </div>
 
               {/* Live Smart Fit Banner */}
-              {luggageFit && (
+              {luggageFit && localizedFit && (
                 <div
                   className={`flex items-start gap-2.5 rounded-[12px] p-3 text-xs font-medium ${
                     luggageFit.status === "FITS_COMFORTABLY"
@@ -515,11 +545,8 @@ function RideDetailsContent() {
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   )}
                   <div>
-                    <p className="font-bold">
-                      {luggageFit.status.replaceAll("_", " ")} (
-                      {luggageFit.utilizationPct}%)
-                    </p>
-                    <p className="mt-0.5">{luggageFit.message}</p>
+                    <p className="font-bold">{localizedFit.title}</p>
+                    <p className="mt-0.5">{localizedFit.message}</p>
                   </div>
                 </div>
               )}
@@ -535,12 +562,14 @@ function RideDetailsContent() {
                     className="along-btn-primary w-full py-3 text-[15px] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {submitting
-                      ? "Processing..."
+                      ? t.rideDetail.processing
                       : luggageFit?.status === "EXCEEDS_CAPACITY"
-                      ? "Exceeds Trunk Capacity — Choose Smaller Bag"
+                      ? t.rideDetail.exceedsTrunkBtn
                       : ride.instantBooking
-                      ? `Instant Book • ${ride.price * seatsRequested} EGP`
-                      : `Request Seat • ${ride.price * seatsRequested} EGP`}
+                      ? t.rideDetail.instantBookCta(ride.price * seatsRequested)
+                      : t.rideDetail.requestSeatCta(
+                          ride.price * seatsRequested
+                        )}
                   </button>
                   <button
                     type="button"
@@ -548,7 +577,7 @@ function RideDetailsContent() {
                     onClick={handleJoinStandby}
                     className="along-btn-secondary w-full py-2.5 text-sm"
                   >
-                    Or Join Standby Queue (No Charge)
+                    {t.rideDetail.orJoinStandby}
                   </button>
                 </div>
               ) : (
@@ -559,8 +588,8 @@ function RideDetailsContent() {
                   className="along-btn-primary w-full py-3 text-[15px]"
                 >
                   {submitting
-                    ? "Joining Queue..."
-                    : "Join Standby Queue (Free Backup)"}
+                    ? t.rideDetail.joiningQueue
+                    : t.rideDetail.joinStandbyFree}
                 </button>
               )}
             </form>
@@ -573,18 +602,20 @@ function RideDetailsContent() {
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#16A34A]" />
                 <div>
                   <h2 className="text-base font-bold text-[#050412]">
-                    Review Submitted
+                    {t.rideDetail.reviewSubmittedTitle}
                   </h2>
                   <p className="mt-1 text-sm text-[#166534]">
-                    {reviewMsg ||
-                      "Thank you! Your trip feedback has already been recorded for this ride."}
+                    {reviewMsg || t.rideDetail.reviewAlreadyRecorded}
                   </p>
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleReview} className="along-card p-5 space-y-4">
+              <form
+                onSubmit={handleReview}
+                className="along-card space-y-4 p-5"
+              >
                 <h2 className="text-[18px] font-bold text-[#050412]">
-                  Rate This Trip
+                  {t.rideDetail.rateTripTitle}
                 </h2>
                 {reviewErr && (
                   <div className="rounded-[12px] bg-[#FEE2E2] p-2.5 text-sm text-[#DC2626]">
@@ -619,7 +650,7 @@ function RideDetailsContent() {
                         onClick={() =>
                           setSelectedTags((prev) =>
                             active
-                              ? prev.filter((t) => t !== tag)
+                              ? prev.filter((tItem) => tItem !== tag)
                               : [...prev, tag]
                           )
                         }
@@ -629,7 +660,7 @@ function RideDetailsContent() {
                             : "bg-[#E9EEF5] text-[#5E6878]"
                         }`}
                       >
-                        {tag}
+                        {translateReviewTag(tag, lang)}
                       </button>
                     );
                   })}
@@ -640,7 +671,7 @@ function RideDetailsContent() {
                   rows={3}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  placeholder="How was the ride?"
+                  placeholder={t.rideDetail.reviewPlaceholder}
                   className="w-full rounded-[12px] border border-[#DCE3EE] p-3 text-sm focus:border-[#1E90FF] focus:outline-none"
                 />
 
@@ -649,7 +680,9 @@ function RideDetailsContent() {
                   disabled={submittingReview}
                   className="along-btn-primary w-full py-2.5 text-sm"
                 >
-                  {submittingReview ? "Submitting..." : "Submit Review"}
+                  {submittingReview
+                    ? t.rideDetail.submittingReview
+                    : t.rideDetail.submitReviewBtn}
                 </button>
               </form>
             ))}
@@ -659,10 +692,12 @@ function RideDetailsContent() {
       {/* Reviews List */}
       <div className="along-card p-6">
         <h2 className="text-[18px] font-bold text-[#050412]">
-          Driver Reviews ({ride.driver.reviewsReceived.length})
+          {t.rideDetail.driverReviewsTitle(ride.driver.reviewsReceived.length)}
         </h2>
         {ride.driver.reviewsReceived.length === 0 ? (
-          <p className="mt-2 text-sm text-[#5E6878]">No reviews yet.</p>
+          <p className="mt-2 text-sm text-[#5E6878]">
+            {t.rideDetail.noReviewsYet}
+          </p>
         ) : (
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {ride.driver.reviewsReceived.map((rev) => (
@@ -680,12 +715,12 @@ function RideDetailsContent() {
                 </div>
                 {rev.tags.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1">
-                    {rev.tags.map((t) => (
+                    {rev.tags.map((tagItem) => (
                       <span
-                        key={t}
+                        key={tagItem}
                         className="rounded-full bg-[#EBF5FF] px-2 py-0.5 text-[10px] font-semibold text-[#1E90FF]"
                       >
-                        {t}
+                        {translateReviewTag(tagItem, lang)}
                       </span>
                     ))}
                   </div>
@@ -705,7 +740,7 @@ export default function RideDetailsPage() {
     <Suspense
       fallback={
         <p className="py-10 text-center text-sm text-[#5E6878]">
-          Loading ride details...
+          جاري تحميل تفاصيل الرحلة...
         </p>
       }
     >

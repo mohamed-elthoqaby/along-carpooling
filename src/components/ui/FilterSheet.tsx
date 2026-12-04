@@ -1,6 +1,8 @@
 "use client";
 
 import { SlidersHorizontal, X } from "lucide-react";
+import { useDirection } from "@/components/shell/DirectionContext";
+import { translateAmenity } from "@/lib/i18n";
 
 export const ALL_AMENITIES = [
   "AC",
@@ -34,6 +36,8 @@ export function FilterSheet({
   onChange,
   onApply,
 }: FilterSheetProps) {
+  const { lang, t } = useDirection();
+
   if (!open) return null;
 
   function toggleAmenity(amenity: string) {
@@ -66,7 +70,9 @@ export function FilterSheet({
         <div className="flex items-center justify-between border-b border-[#DCE3EE] pb-3">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="h-4 w-4 text-[#1E90FF]" />
-            <h2 className="text-[18px] font-bold text-[#050412]">Filters</h2>
+            <h2 className="text-[18px] font-bold text-[#050412]">
+              {t.filters.title}
+            </h2>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -74,12 +80,12 @@ export function FilterSheet({
               onClick={resetAll}
               className="text-xs font-semibold text-[#1E90FF] hover:underline"
             >
-              Reset
+              {t.filters.reset}
             </button>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close filters"
+              aria-label={t.filters.closeAria}
               className="rounded-full p-1 text-[#5E6878] hover:bg-[#E9EEF5]"
             >
               <X className="h-5 w-5" />
@@ -92,9 +98,9 @@ export function FilterSheet({
           <div>
             <div className="flex items-center justify-between">
               <label className="text-sm font-semibold text-[#050412]">
-                Departure Time Window
+                {t.filters.departureWindow}
               </label>
-              <span className="text-xs font-semibold text-[#1E90FF]">
+              <span dir="ltr" className="text-xs font-semibold text-[#1E90FF]">
                 {String(filters.minHour).padStart(2, "0")}:00 –{" "}
                 {String(filters.maxHour).padStart(2, "0")}:59
               </span>
@@ -102,7 +108,7 @@ export function FilterSheet({
             <div className="mt-3 grid grid-cols-2 gap-3">
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-                  From Hour
+                  {t.filters.fromHour}
                 </span>
                 <input
                   type="range"
@@ -121,7 +127,7 @@ export function FilterSheet({
               </div>
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-                  To Hour
+                  {t.filters.toHour}
                 </span>
                 <input
                   type="range"
@@ -143,13 +149,15 @@ export function FilterSheet({
 
           {/* Sort By */}
           <div>
-            <p className="text-sm font-semibold text-[#050412]">Sort by</p>
+            <p className="text-sm font-semibold text-[#050412]">
+              {t.filters.sortBy}
+            </p>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {(
                 [
-                  { id: "earliest", label: "Earliest" },
-                  { id: "lowest_price", label: "Lowest Price" },
-                  { id: "highest_rating", label: "Top Rated" },
+                  { id: "earliest", label: t.filters.earliest },
+                  { id: "lowest_price", label: t.filters.lowestPrice },
+                  { id: "highest_rating", label: t.filters.highestRating },
                 ] as const
               ).map((opt) => (
                 <button
@@ -172,7 +180,7 @@ export function FilterSheet({
           <div className="space-y-2.5">
             <label className="flex cursor-pointer items-center justify-between rounded-[12px] border border-[#DCE3EE] p-3">
               <span className="text-sm font-medium text-[#050412]">
-                Verified Government ID drivers only
+                {t.filters.verifiedOnly}
               </span>
               <input
                 type="checkbox"
@@ -186,7 +194,7 @@ export function FilterSheet({
 
             <label className="flex cursor-pointer items-center justify-between rounded-[12px] border border-[#DCE3EE] p-3">
               <span className="text-sm font-medium text-[#050412]">
-                Include full rides (for Standby Queue)
+                {t.filters.includeFull}
               </span>
               <input
                 type="checkbox"
@@ -201,7 +209,9 @@ export function FilterSheet({
 
           {/* Amenities */}
           <div>
-            <p className="text-sm font-semibold text-[#050412]">Ride Amenities</p>
+            <p className="text-sm font-semibold text-[#050412]">
+              {t.filters.amenitiesTitle}
+            </p>
             <div className="mt-2 space-y-2">
               {ALL_AMENITIES.map((amenity) => {
                 const active = filters.amenities.includes(amenity);
@@ -214,7 +224,7 @@ export function FilterSheet({
                         : "border-[#DCE3EE] bg-white text-[#5E6878]"
                     }`}
                   >
-                    <span>{amenity}</span>
+                    <span>{translateAmenity(amenity, lang)}</span>
                     <input
                       type="checkbox"
                       checked={active}
@@ -236,7 +246,7 @@ export function FilterSheet({
           }}
           className="along-btn-primary mt-2 w-full py-3 text-[15px]"
         >
-          Apply Filters
+          {t.filters.applyBtn}
         </button>
       </div>
     </div>

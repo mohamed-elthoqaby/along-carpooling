@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Along — شارك رحلتك على طريقتك | الرئيسية والبحث عن الرحلات</title>
+
+  <!-- استدعاء خط Cairo العربي وخط Plus Jakarta Sans من Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <!-- ربط ملف التنسيقات الرئيسي (Vanilla CSS3) -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ====================================================================
+       شريط التنقل العلوي باستخدام Flexbox (<header> + <nav>)
+       ==================================================================== -->
+  <header class="site-header">
+    <div class="container navbar">
+      <!-- شعار تطبيق Along والوصف المختصر -->
+      <a href="index.html" class="brand-logo" aria-label="Along الرئيسية">
+        <svg width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="#050412" />
+          <path d="M14 35L22.2 14.5C23.1 12.2 26.3 12.2 27.2 14.5L34.5 35" stroke="#1E90FF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M17.5 27.5C21 25 25.5 25 29.5 27.5" stroke="#8DCCFF" stroke-width="3.4" stroke-linecap="round" />
+          <circle cx="34.5" cy="14.5" r="3.6" fill="#1E90FF" />
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name">Along</span>
+          <span class="brand-tagline">شارك رحلتك على طريقتك</span>
+        </span>
+      </a>
+
+      <!-- روابط التنقل الرئيسية بين صفحات الموقع -->
+      <nav aria-label="القائمة الرئيسية">
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link active">الرئيسية</a></li>
+          <li><a href="profile.html#trips" class="nav-link">رحلاتي</a></li>
+          <li><a href="publish.html" class="nav-link">انشر رحلة</a></li>
+          <li><a href="profile.html" class="nav-link">الملف الشخصي</a></li>
+        </ul>
+      </nav>
+
+      <!-- أزرار تسجيل الدخول وإنشاء حساب جديد -->
+      <div class="nav-actions">
+        <a href="login.html" class="btn btn-secondary btn-sm">تسجيل الدخول</a>
+        <a href="register.html" class="btn btn-primary btn-sm">إنشاء حساب</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       المحتوى الرئيسي للصفحة (<main>)
+       ==================================================================== -->
+  <main class="main-content">
+    <div class="container">
+
+      <!-- 1. قسم الترحيب ونموذج البحث عن الرحلات -->
+      <section class="hero-section" aria-labelledby="hero-heading">
+        <span class="hero-eyebrow">تنقل آمن وموثوق بين الجامعات والمدن المصرية</span>
+        <h1 id="hero-heading">سافر مع ركاب وسائقين موثّقين في نفس طريقك بسهولة وأمان.</h1>
+        <p class="hero-subtitle">
+          شارك المقاعد الفارغة، قسّم تكلفة الوقود بالجنيه المصري، وتأكد من مناسبة حجم شنطتك لسعة السيارة قبل الحجز.
+        </p>
+
+        <!-- نموذج HTML5 للبحث عن الرحلات مع ربط كل حقل بوسم label -->
+        <form action="ride-details.html" method="get" class="search-card">
+          <div class="search-grid">
+            <div class="form-group">
+              <label for="search-from" class="field-label">من (نقطة الانطلاق)</label>
+              <input
+                type="text"
+                id="search-from"
+                name="from"
+                class="form-control"
+                placeholder="مثال: الزقازيق - بوابة الجامعة"
+                value="الزقازيق"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="search-to" class="field-label">إلى (الوجهة)</label>
+              <input
+                type="text"
+                id="search-to"
+                name="to"
+                class="form-control"
+                placeholder="مثال: القاهرة - ميدان رمسيس"
+                value="القاهرة"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="search-date" class="field-label">التاريخ</label>
+              <input
+                type="date"
+                id="search-date"
+                name="date"
+                class="form-control"
+                value="2026-12-06"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="search-passengers" class="field-label">عدد الركاب</label>
+              <input
+                type="number"
+                id="search-passengers"
+                name="passengers"
+                class="form-control"
+                min="1"
+                max="4"
+                value="1"
+                required
+              >
+            </div>
+
+            <button type="submit" class="btn btn-primary">ابحث عن رحلات</button>
+          </div>
+        </form>
+
+        <!-- روابط المسارات السريعة الأكثر طلباً -->
+        <div class="quick-routes" aria-label="مسارات بحث سريعة">
+          <span class="quick-routes-label">مسارات سريعة:</span>
+          <a href="ride-details.html" class="route-pill">الزقازيق &larr; القاهرة</a>
+          <a href="ride-details.html" class="route-pill">القاهرة الجديدة &larr; القرية الذكية</a>
+          <a href="ride-details.html" class="route-pill">الإسكندرية &larr; القاهرة</a>
+          <a href="ride-details.html" class="route-pill">الزقازيق &larr; مدينة العبور</a>
+        </div>
+      </section>
+
+      <!-- 2. قسم عرض بطاقات الرحلات المتاحة باستخدام CSS Grid -->
+      <section aria-labelledby="available-rides-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="available-rides-heading">الرحلات المتاحة قريباً (4 رحلات)</h2>
+            <p>سائقون موثّقون بالبطاقة الشخصية مع أسعار واضحة لكل مقعد وسعة محددة للشنط.</p>
+          </div>
+          <a href="publish.html" class="btn btn-secondary btn-sm">+ انشر رحلة جديدة</a>
+        </div>
+
+        <div class="rides-grid">
+
+          <!-- بطاقة الرحلة الأولى: الزقازيق <- القاهرة (حجز فوري) -->
+          <article class="ride-card">
+            <div class="ride-card-top">
+              <div class="route-timeline">
+                <div class="timeline-track" aria-hidden="true">
+                  <span class="timeline-dot-origin"></span>
+                  <span class="timeline-line"></span>
+                  <span class="timeline-dot-dest"></span>
+                </div>
+                <div class="timeline-stops">
+                  <div>
+                    <span class="stop-time">08:00 صباحاً</span>
+                    <span class="stop-date">غداً</span>
+                    <p class="stop-city">الزقازيق (بوابة الجامعة)</p>
+                  </div>
+                  <div>
+                    <span class="stop-time">وصول متوقع 09:35 صباحاً</span>
+                    <span class="stop-date">95 دقيقة</span>
+                    <p class="stop-city">القاهرة (ميدان رمسيس)</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ride-price-box">
+                <span class="price-amount">95 ج.م</span>
+                <span class="price-unit">لكل مقعد</span>
+                <div><span class="seats-left">مقعدان متاحان من 3</span></div>
+              </div>
+            </div>
+
+            <div class="ride-card-footer">
+              <div class="driver-mini">
+                <span class="avatar" aria-hidden="true">أح</span>
+                <div>
+                  <div class="driver-name-row">
+                    <span>أحمد حسن</span>
+                    <span class="badge badge-verified">&#10003; هوية موثقة</span>
+                  </div>
+                  <p class="rating-row"><span class="star-icon">&#9733;</span> 4.9 (18 تقييماً) &bull; هيونداي إلنترا</p>
+                </div>
+              </div>
+
+              <div class="ride-tags">
+                <span class="badge badge-instant">&#9889; حجز فوري</span>
+                <span class="badge badge-neutral">تكييف</span>
+                <span class="badge badge-neutral">مقعدان بالخلف</span>
+                <a href="ride-details.html" class="btn btn-dark btn-sm">التفاصيل</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- بطاقة الرحلة الثانية: القاهرة الجديدة <- القرية الذكية (قائمة الانتظار) -->
+          <article class="ride-card">
+            <div class="ride-card-top">
+              <div class="route-timeline">
+                <div class="timeline-track" aria-hidden="true">
+                  <span class="timeline-dot-origin"></span>
+                  <span class="timeline-line"></span>
+                  <span class="timeline-dot-dest"></span>
+                </div>
+                <div class="timeline-stops">
+                  <div>
+                    <span class="stop-time">08:00 صباحاً</span>
+                    <span class="stop-date">غداً</span>
+                    <p class="stop-city">القاهرة الجديدة (التجمع الخامس)</p>
+                  </div>
+                  <div>
+                    <span class="stop-time">وصول متوقع 09:15 صباحاً</span>
+                    <span class="stop-date">75 دقيقة</span>
+                    <p class="stop-city">القرية الذكية (6 أكتوبر)</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ride-price-box">
+                <span class="price-amount">85 ج.م</span>
+                <span class="price-unit">لكل مقعد</span>
+                <div><span class="seats-left seats-full">مكتملة &bull; قائمة الانتظار</span></div>
+              </div>
+            </div>
+
+            <div class="ride-card-footer">
+              <div class="driver-mini">
+                <span class="avatar" aria-hidden="true">عس</span>
+                <div>
+                  <div class="driver-name-row">
+                    <span>عمر السيد</span>
+                    <span class="badge badge-verified">&#10003; هوية موثقة</span>
+                  </div>
+                  <p class="rating-row"><span class="star-icon">&#9733;</span> 4.8 (12 تقييماً) &bull; كيا سيراتو</p>
+                </div>
+              </div>
+
+              <div class="ride-tags">
+                <span class="badge badge-standby">قائمة الانتظار</span>
+                <span class="badge badge-neutral">تكييف</span>
+                <a href="ride-details.html" class="btn btn-dark btn-sm">انضم للانتظار</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- بطاقة الرحلة الثالثة: الإسكندرية <- القاهرة -->
+          <article class="ride-card">
+            <div class="ride-card-top">
+              <div class="route-timeline">
+                <div class="timeline-track" aria-hidden="true">
+                  <span class="timeline-dot-origin"></span>
+                  <span class="timeline-line"></span>
+                  <span class="timeline-dot-dest"></span>
+                </div>
+                <div class="timeline-stops">
+                  <div>
+                    <span class="stop-time">09:00 صباحاً</span>
+                    <span class="stop-date">7 ديسمبر</span>
+                    <p class="stop-city">الإسكندرية (سيدي جابر)</p>
+                  </div>
+                  <div>
+                    <span class="stop-time">وصول متوقع 11:40 صباحاً</span>
+                    <span class="stop-date">160 دقيقة</span>
+                    <p class="stop-city">القاهرة (المعادي)</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ride-price-box">
+                <span class="price-amount">220 ج.م</span>
+                <span class="price-unit">لكل مقعد</span>
+                <div><span class="seats-left">3 مقاعد متاحة من 3</span></div>
+              </div>
+            </div>
+
+            <div class="ride-card-footer">
+              <div class="driver-mini">
+                <span class="avatar" aria-hidden="true">سم</span>
+                <div>
+                  <div class="driver-name-row">
+                    <span>سلمى محمود</span>
+                    <span class="badge badge-verified">&#10003; هوية موثقة</span>
+                  </div>
+                  <p class="rating-row"><span class="star-icon">&#9733;</span> 5.0 (9 تقييمات) &bull; تويوتا كورولا</p>
+                </div>
+              </div>
+
+              <div class="ride-tags">
+                <span class="badge badge-instant">&#9889; حجز فوري</span>
+                <span class="badge badge-neutral">تكييف</span>
+                <span class="badge badge-neutral">حيوانات أليفة</span>
+                <a href="ride-details.html" class="btn btn-dark btn-sm">التفاصيل</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- بطاقة الرحلة الرابعة: الزقازيق <- مدينة العبور -->
+          <article class="ride-card">
+            <div class="ride-card-top">
+              <div class="route-timeline">
+                <div class="timeline-track" aria-hidden="true">
+                  <span class="timeline-dot-origin"></span>
+                  <span class="timeline-line"></span>
+                  <span class="timeline-dot-dest"></span>
+                </div>
+                <div class="timeline-stops">
+                  <div>
+                    <span class="stop-time">10:00 صباحاً</span>
+                    <span class="stop-date">غداً</span>
+                    <p class="stop-city">الزقازيق (ميدان القومية)</p>
+                  </div>
+                  <div>
+                    <span class="stop-time">وصول متوقع 10:55 صباحاً</span>
+                    <span class="stop-date">55 دقيقة</span>
+                    <p class="stop-city">مدينة العبور (بوابة كارفور)</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ride-price-box">
+                <span class="price-amount">75 ج.م</span>
+                <span class="price-unit">لكل مقعد</span>
+                <div><span class="seats-left">3 مقاعد متاحة من 3</span></div>
+              </div>
+            </div>
+
+            <div class="ride-card-footer">
+              <div class="driver-mini">
+                <span class="avatar" aria-hidden="true">أح</span>
+                <div>
+                  <div class="driver-name-row">
+                    <span>أحمد حسن</span>
+                    <span class="badge badge-verified">&#10003; هوية موثقة</span>
+                  </div>
+                  <p class="rating-row"><span class="star-icon">&#9733;</span> 4.9 (18 تقييماً) &bull; هيونداي إلنترا</p>
+                </div>
+              </div>
+
+              <div class="ride-tags">
+                <span class="badge badge-neutral">تكييف</span>
+                <span class="badge badge-neutral">مقعدان بالخلف</span>
+                <a href="ride-details.html" class="btn btn-dark btn-sm">التفاصيل</a>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- 3. قسم مميزات الأمان والثقة في المنصة -->
+      <section class="pillars-grid" aria-label="مميزات منصة Along">
+        <article class="pillar-card">
+          <div class="pillar-icon" aria-hidden="true">&#10003;</div>
+          <h3>توثيق الهوية الحكومية</h3>
+          <p class="mt-sm">جميع شارات التوثيق تُمنح بعد مراجعة الرقم القومي أو رخصة القيادة لضمان رحلات آمنة وموثوقة.</p>
+        </article>
+
+        <article class="pillar-card">
+          <div class="pillar-icon" aria-hidden="true">&#128188;</div>
+          <h3>فحص ذكي لسعة الشنطة</h3>
+          <p class="mt-sm">اختر حجم حقيبتك قبل الحجز لمعرفة ما إذا كانت تتسع بسهولة داخل شنطة السيارة الخلفية.</p>
+        </article>
+
+        <article class="pillar-card">
+          <div class="pillar-icon" aria-hidden="true">&#9889;</div>
+          <h3>قائمة انتظار تلقائية</h3>
+          <p class="mt-sm">عند اكتمال المقاعد، يمكنك الانضمام مجاناً لقائمة الانتظار ليصلك عرض فوري فور إلغاء أي حجز.</p>
+        </article>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ====================================================================
+       تذييل الصفحة السفلي (<footer>)
+       ==================================================================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 <strong>Along لمشاركة الرحلات</strong> &mdash; شارك رحلتك على طريقتك.</p>
+      <ul class="footer-links">
+        <li><a href="index.html">الرئيسية</a></li>
+        <li><a href="publish.html">انشر رحلة</a></li>
+        <li><a href="profile.html">الملف الشخصي</a></li>
+        <li><a href="login.html">تسجيل الدخول</a></li>
+        <li><a href="register.html">إنشاء حساب</a></li>
+      </ul>
+    </div>
+  </footer>
+
+</body>
+</html>

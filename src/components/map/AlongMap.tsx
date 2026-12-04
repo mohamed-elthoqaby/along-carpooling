@@ -14,7 +14,7 @@ const DynamicAlongMap = dynamic(() => import("./AlongMapInner"), {
   ssr: false,
   loading: () => (
     <div className="flex h-full w-full items-center justify-center bg-[#E9EEF5] text-sm font-medium text-[#5E6878]">
-      Loading Along Map...
+      جاري تحميل خريطة Along...
     </div>
   ),
 });

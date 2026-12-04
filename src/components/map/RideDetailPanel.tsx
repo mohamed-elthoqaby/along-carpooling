@@ -17,6 +17,15 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { useDirection } from "@/components/shell/DirectionContext";
+import {
+  formatLuggageFit,
+  routeArrow,
+  translateAmenity,
+  translateApiError,
+  translateLuggageSize,
+  translatePlaceName,
+} from "@/lib/i18n";
 import type { LuggageFitResult, LuggageSizeType } from "@/lib/luggage";
 
 interface RideDetailData {
@@ -52,15 +61,11 @@ interface RideDetailData {
   };
 }
 
-const LUGGAGE_TIERS: Array<{
-  size: LuggageSizeType;
-  label: string;
-  units: string;
-}> = [
-  { size: "NONE", label: "None", units: "0u" },
-  { size: "SMALL", label: "Small", units: "1u" },
-  { size: "MEDIUM", label: "Medium", units: "2u" },
-  { size: "LARGE", label: "Large", units: "3u" },
+const LUGGAGE_TIERS: Array<{ size: LuggageSizeType; units: number }> = [
+  { size: "NONE", units: 0 },
+  { size: "SMALL", units: 1 },
+  { size: "MEDIUM", units: 2 },
+  { size: "LARGE", units: 3 },
 ];
 
 interface RideDetailPanelProps {
@@ -75,6 +80,9 @@ export function RideDetailPanel({
   onBooked,
 }: RideDetailPanelProps) {
   const router = useRouter();
+  const { lang, isRTL, t } = useDirection();
+  const locale = lang === "ar" ? "ar-EG" : "en-US";
+
   const [ride, setRide] = useState<RideDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [seatsInput, setSeatsInput] = useState("1");
@@ -150,13 +158,13 @@ export function RideDetailPanel({
         return;
       }
       if (!res.ok) {
-        setErr(data.error || "Booking failed");
+        setErr(translateApiError(data.error || "Booking failed", lang));
         return;
       }
       setMsg(
         data.booking.status === "CONFIRMED"
-          ? "Confirmed! Seat locked & trip chat opened."
-          : "Request sent! Awaiting driver approval."
+          ? t.rideDetail.confirmedMsg
+          : t.rideDetail.pendingMsg
       );
       loadRide();
       onBooked?.();
@@ -181,10 +189,10 @@ export function RideDetailPanel({
         return;
       }
       if (!res.ok) {
-        setErr(data.error || "Could not join standby");
+        setErr(translateApiError(data.error || "Could not join standby", lang));
         return;
       }
-      setMsg("Joined Standby Queue! We'll offer you the seat if one opens.");
+      setMsg(t.rideDetail.standbyJoinedMsg);
       loadRide();
       onBooked?.();
     } finally {
@@ -205,7 +213,7 @@ export function RideDetailPanel({
     }
     const data = await res.json();
     if (!res.ok) {
-      setErr(data.error || "Could not open chat");
+      setErr(translateApiError(data.error || "Could not open chat", lang));
       return;
     }
     router.push(`/chat?roomId=${data.room.id}`);
@@ -224,6 +232,7 @@ export function RideDetailPanel({
   }
 
   const isFull = ride.availableSeats <= 0;
+  const localizedFit = fit ? formatLuggageFit(fit, lang) : null;
 
   return (
     <div className="flex h-full flex-col bg-white">
@@ -233,25 +242,26 @@ export function RideDetailPanel({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Back to rides"
-            title="Back to rides"
+            aria-label={t.rideDetail.backToRides}
+            title={t.rideDetail.backToRides}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F7F9FC] text-[#050412] hover:bg-[#E9EEF5] lg:hidden"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className={`h-4 w-4 ${isRTL ? "rotate-180" : ""}`} />
           </button>
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E90FF]">
-              Ride Details
+              {t.rideDetail.panelTitle}
             </p>
             <p className="truncate text-sm font-bold text-[#050412]">
-              {ride.originName} → {ride.destName}
+              {translatePlaceName(ride.originName, lang)} {routeArrow(lang)}{" "}
+              {translatePlaceName(ride.destName, lang)}
             </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Link
             href={`/rides/${ride.id}`}
-            title="Full ride page"
+            title={t.rideDetail.fullPageTitle}
             className="rounded-full p-1.5 text-[#5E6878] hover:bg-[#E9EEF5]"
           >
             <ExternalLink className="h-4 w-4" />
@@ -259,7 +269,7 @@ export function RideDetailPanel({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close details"
+            aria-label={t.rideDetail.closeAria}
             className="rounded-full p-1.5 text-[#5E6878] hover:bg-[#E9EEF5]"
           >
             <X className="h-4 w-4" />
@@ -274,24 +284,27 @@ export function RideDetailPanel({
           <div className="flex flex-wrap gap-1.5">
             {ride.instantBooking && (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF5FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E90FF]">
-                <Zap className="h-3 w-3" /> Instant
+                <Zap className="h-3 w-3" /> {t.rideCard.instant}
               </span>
             )}
             {ride.liveLocationSharingEnabled && (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-semibold text-[#16A34A]">
-                <Radio className="h-3 w-3" /> Live ETA
+                <Radio className="h-3 w-3" /> {t.rideDetail.liveEtaBadge}
               </span>
             )}
             <span className="rounded-full bg-[#E9EEF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#050412]">
               {isFull
-                ? `Full (${ride.standbyCount} standby)`
-                : `${ride.availableSeats}/${ride.totalSeats} seats left`}
+                ? t.rideDetail.fullStandbyCount(ride.standbyCount)
+                : t.rideDetail.seatsAvailableOf(
+                    ride.availableSeats,
+                    ride.totalSeats
+                  )}
             </span>
           </div>
 
           <p className="flex items-center gap-1.5 text-xs font-medium text-[#5E6878]">
             <Clock className="h-3.5 w-3.5 text-[#1E90FF]" />
-            {new Date(ride.departureTime).toLocaleString()}
+            {new Date(ride.departureTime).toLocaleString(locale)}
           </p>
         </div>
 
@@ -312,9 +325,9 @@ export function RideDetailPanel({
                 <span className="font-semibold text-[#050412]">
                   {ride.driverAverageRating !== null
                     ? ride.driverAverageRating.toFixed(1)
-                    : "New"}
+                    : t.rideCard.newDriver}
                 </span>
-                <span>({ride.driverReviewCount} reviews)</span>
+                <span>({ride.driverReviewCount})</span>
               </p>
             </div>
 
@@ -324,7 +337,7 @@ export function RideDetailPanel({
               className="along-btn-secondary inline-flex items-center gap-1 px-3 py-1.5 text-xs"
             >
               <MessageCircle className="h-3.5 w-3.5" />
-              Chat
+              {t.rideDetail.chatBtn}
             </button>
           </div>
 
@@ -335,7 +348,7 @@ export function RideDetailPanel({
               </strong>{" "}
               • {ride.vehicle.plateNumber}
               <br />
-              Trunk: {ride.vehicle.trunkDescription}
+              {t.rideDetail.trunkPrefix} {ride.vehicle.trunkDescription}
             </p>
           )}
         </div>
@@ -348,7 +361,7 @@ export function RideDetailPanel({
                 key={a}
                 className="rounded-full bg-[#E9EEF5] px-2.5 py-1 text-[11px] font-semibold text-[#5E6878]"
               >
-                {a}
+                {translateAmenity(a, lang)}
               </span>
             ))}
           </div>
@@ -357,7 +370,9 @@ export function RideDetailPanel({
         {/* Seats & Smart Luggage Fit Check */}
         <div className="space-y-3 rounded-[14px] border border-[#DCE3EE] p-3.5">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-[#050412]">Seats</label>
+            <label className="text-xs font-bold text-[#050412]">
+              {t.rideDetail.seatsShort}
+            </label>
             <input
               type="number"
               min={1}
@@ -379,9 +394,9 @@ export function RideDetailPanel({
           <div>
             <p className="mb-1.5 flex items-center gap-1 text-xs font-bold text-[#050412]">
               <Briefcase className="h-3.5 w-3.5 text-[#1E90FF]" />
-              Smart Luggage Fit Check
+              {t.rideDetail.luggageTitle}
             </p>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
               {LUGGAGE_TIERS.map((tier) => {
                 const active = luggageSize === tier.size;
                 return (
@@ -395,15 +410,17 @@ export function RideDetailPanel({
                         : "border-[#DCE3EE] bg-white text-[#5E6878]"
                     }`}
                   >
-                    <div>{tier.label}</div>
-                    <div className="text-[10px] opacity-80">{tier.units}</div>
+                    <div>{translateLuggageSize(tier.size, lang)}</div>
+                    <div className="text-[10px] opacity-80">
+                      {lang === "ar" ? `${tier.units} وحدة` : `${tier.units}u`}
+                    </div>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {fit && (
+          {fit && localizedFit && (
             <div
               className={`flex items-start gap-2 rounded-[10px] p-2.5 text-xs font-medium ${
                 fit.status === "FITS_COMFORTABLY"
@@ -419,10 +436,8 @@ export function RideDetailPanel({
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               )}
               <div>
-                <p className="font-bold">
-                  {fit.status.replaceAll("_", " ")} ({fit.utilizationPct}%)
-                </p>
-                <p>{fit.message}</p>
+                <p className="font-bold">{localizedFit.title}</p>
+                <p>{localizedFit.message}</p>
               </div>
             </div>
           )}
@@ -445,11 +460,13 @@ export function RideDetailPanel({
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold uppercase text-[#5E6878]">
-              Total Fare
+              {t.rideDetail.totalFare}
             </p>
             <p className="text-lg font-extrabold text-[#050412]">
               {ride.price * seatsRequested}{" "}
-              <span className="text-xs font-semibold text-[#5E6878]">EGP</span>
+              <span className="text-xs font-semibold text-[#5E6878]">
+                {t.rideCard.perSeat}
+              </span>
             </p>
           </div>
 
@@ -461,12 +478,12 @@ export function RideDetailPanel({
               className="along-btn-primary flex-1 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting
-                ? "Processing..."
+                ? t.rideDetail.processing
                 : fit?.status === "EXCEEDS_CAPACITY"
-                ? "Exceeds Trunk Capacity"
+                ? t.rideDetail.exceedsTrunkShort
                 : ride.instantBooking
-                ? "Confirm Instant Seat"
-                : "Request Seat"}
+                ? t.rideDetail.confirmInstantShort
+                : t.rideDetail.requestSeatShort}
             </button>
           ) : (
             <button
@@ -475,7 +492,9 @@ export function RideDetailPanel({
               onClick={handleStandby}
               className="along-btn-primary flex-1 py-3 text-sm"
             >
-              {submitting ? "Joining..." : "Join Standby Queue"}
+              {submitting
+                ? t.rideDetail.joiningQueue
+                : t.rideDetail.joinStandbyShort}
             </button>
           )}
         </div>

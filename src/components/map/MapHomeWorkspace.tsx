@@ -27,6 +27,13 @@ import { RideCard, RideCardData } from "@/components/ui/RideCard";
 import { FilterSheet, FilterState } from "@/components/ui/FilterSheet";
 import { RideDetailPanel } from "@/components/map/RideDetailPanel";
 import { useAppShell } from "@/components/shell/AppShell";
+import { useDirection } from "@/components/shell/DirectionContext";
+import {
+  formatCurrency,
+  normalizePlaceSearchQuery,
+  routeArrow,
+  translatePlaceName,
+} from "@/lib/i18n";
 
 interface NearbyRide extends RideCardData {
   originLat: number;
@@ -64,6 +71,7 @@ function getSnapOffsetPx(snap: SheetSnap, viewportH: number): number {
 
 export function MapHomeWorkspace() {
   const { user, openDrawer } = useAppShell();
+  const { lang, t, toggleDirection } = useDirection();
 
   // Map & H3 Search State
   const [lat, setLat] = useState(30.5877);
@@ -154,8 +162,8 @@ export function MapHomeWorkspace() {
           params.set("lng", String(opts?.customLng ?? lng));
           params.set("k", String(opts?.customRing ?? ringSize));
         }
-        if (o.trim()) params.set("origin", o.trim());
-        if (d.trim()) params.set("dest", d.trim());
+        if (o.trim()) params.set("origin", normalizePlaceSearchQuery(o));
+        if (d.trim()) params.set("dest", normalizePlaceSearchQuery(d));
         if (date) params.set("date", date);
         params.set("minHour", String(filters.minHour));
         params.set("maxHour", String(filters.maxHour));
@@ -223,14 +231,12 @@ export function MapHomeWorkspace() {
       window.location.hostname === "127.0.0.1";
 
     if (!window.isSecureContext && !isLocalhost) {
-      showGpsNotice(
-        "Live GPS requires HTTPS or localhost. On HTTP LAN, tap the map or a city pill to set your pickup."
-      );
+      showGpsNotice(t.mapHome.gpsHttpsNotice);
       return;
     }
 
     if (!navigator.geolocation) {
-      showGpsNotice("Geolocation is not supported by this browser.");
+      showGpsNotice(t.mapHome.gpsUnsupported);
       return;
     }
 
@@ -260,13 +266,9 @@ export function MapHomeWorkspace() {
       (err) => {
         setLocatingGps(false);
         if (err.code === err.PERMISSION_DENIED) {
-          showGpsNotice(
-            "Location permission denied. Allow location access or tap the map to set pickup."
-          );
+          showGpsNotice(t.mapHome.gpsDenied);
         } else {
-          showGpsNotice(
-            "Could not get GPS fix within 10s. Tap the map or select a city pill."
-          );
+          showGpsNotice(t.mapHome.gpsTimeout);
         }
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
@@ -418,21 +420,21 @@ export function MapHomeWorkspace() {
         id: "pickup-center",
         lat,
         lng,
-        label: isUserGps ? "You" : "Pickup",
+        label: translatePlaceName(isUserGps ? "You" : "Pickup", lang),
         kind: "center",
       },
       ...rides.map((r) => ({
         id: r.id,
         lat: r.originLat,
         lng: r.originLng,
-        label: `${r.originName} → ${r.destName}`,
-        priceLabel: `${r.price} EGP`,
+        label: `${translatePlaceName(r.originName, lang)} ${routeArrow(lang)} ${translatePlaceName(r.destName, lang)}`,
+        priceLabel: formatCurrency(r.price, lang),
         selected: selectedRideId === r.id,
         kind: "ride" as const,
         onClick: () => selectRide(r),
       })),
     ],
-    [lat, lng, isUserGps, rides, selectedRideId, selectRide]
+    [lat, lng, isUserGps, rides, selectedRideId, selectRide, lang]
   );
 
   const selectedRoute = useMemo<RouteArcItem | null>(
@@ -462,10 +464,10 @@ export function MapHomeWorkspace() {
           <div className="mb-3 flex items-center justify-between">
             <div>
               <h1 className="text-[18px] font-extrabold tracking-[-0.01em] text-[#050412]">
-                Find a Ride
+                {t.mapHome.findRideTitle}
               </h1>
               <p className="text-xs text-[#5E6878]">
-                Carpool your way · Uber H3 nearby search
+                {t.mapHome.findRideSubtitle}
               </p>
             </div>
             <button
@@ -474,7 +476,7 @@ export function MapHomeWorkspace() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3EE] bg-[#F7F9FC] px-3 py-1.5 text-xs font-semibold text-[#050412] hover:border-[#1E90FF] hover:text-[#1E90FF]"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-[#1E90FF]" />
-              Filters
+              {t.mapHome.filtersBtn}
             </button>
           </div>
 
@@ -486,7 +488,7 @@ export function MapHomeWorkspace() {
                   type="text"
                   value={originQuery}
                   onChange={(e) => setOriginQuery(e.target.value)}
-                  placeholder="From (e.g. Zagazig, New Cairo)"
+                  placeholder={t.mapHome.fromPlaceholder}
                   className="w-full bg-transparent text-sm font-medium focus:outline-none"
                 />
               </div>
@@ -497,7 +499,7 @@ export function MapHomeWorkspace() {
                   setOriginQuery(destQuery);
                   setDestQuery(originQuery);
                 }}
-                aria-label="Swap locations"
+                aria-label={t.mapHome.swapAria}
                 className="absolute end-3 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[#DCE3EE] bg-white text-[#1E90FF] shadow-xs hover:bg-[#EBF5FF]"
               >
                 <ArrowUpDown className="h-3.5 w-3.5" />
@@ -509,7 +511,7 @@ export function MapHomeWorkspace() {
                   type="text"
                   value={destQuery}
                   onChange={(e) => setDestQuery(e.target.value)}
-                  placeholder="Where to? (e.g. Cairo, Smart Village)"
+                  placeholder={t.mapHome.toPlaceholder}
                   className="w-full bg-transparent text-sm font-medium focus:outline-none"
                 />
               </div>
@@ -532,17 +534,17 @@ export function MapHomeWorkspace() {
                 }}
                 className="rounded-[10px] border border-[#DCE3EE] bg-[#F7F9FC] px-2 py-1.5 text-xs font-medium"
               >
-                <option value={1}>H3 ~5km</option>
-                <option value={2}>H3 ~10km</option>
-                <option value={3}>H3 ~16km</option>
-                <option value={4}>H3 ~25km</option>
+                <option value={1}>{t.mapHome.h3Radius(5)}</option>
+                <option value={2}>{t.mapHome.h3Radius(10)}</option>
+                <option value={3}>{t.mapHome.h3Radius(16)}</option>
+                <option value={4}>{t.mapHome.h3Radius(25)}</option>
               </select>
               <button
                 type="submit"
                 className="along-btn-primary inline-flex items-center justify-center gap-1 py-1.5 text-xs"
               >
                 <Search className="h-3.5 w-3.5" />
-                Search
+                {t.mapHome.searchBtn}
               </button>
             </div>
           </form>
@@ -556,7 +558,8 @@ export function MapHomeWorkspace() {
                 className="inline-flex items-center gap-1 rounded-full bg-[#E9EEF5] px-2.5 py-1 text-[11px] font-semibold text-[#050412] hover:bg-[#EBF5FF] hover:text-[#1E90FF]"
               >
                 <Clock className="h-3 w-3 text-[#5E6878]" />
-                {route.originName} → {route.destName}
+                {translatePlaceName(route.originName, lang)} {routeArrow(lang)}{" "}
+                {translatePlaceName(route.destName, lang)}
               </button>
             ))}
           </div>
@@ -565,7 +568,9 @@ export function MapHomeWorkspace() {
         <div className="flex-1 space-y-3 overflow-y-auto overflow-x-hidden bg-[#F7F9FC] py-3.5 ps-3.5 pe-4">
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-bold uppercase tracking-wider text-[#5E6878]">
-              {loading ? "Searching..." : `${rides.length} Rides Available`}
+              {loading
+                ? t.mapHome.searching
+                : t.mapHome.ridesAvailable(rides.length)}
             </span>
             {(useSpatialFilter || originQuery || destQuery) && (
               <button
@@ -582,15 +587,15 @@ export function MapHomeWorkspace() {
                 }}
                 className="text-xs font-semibold text-[#1E90FF] hover:underline"
               >
-                Show all
+                {t.mapHome.showAll}
               </button>
             )}
           </div>
 
           {rides.length === 0 && !loading ? (
             <div className="along-card p-6 text-center text-sm text-[#5E6878]">
-              No rides match this search. Tap a city pill or{" "}
-              <strong className="text-[#050412]">Show all</strong>.
+              {t.mapHome.noRidesDesktop}{" "}
+              <strong className="text-[#050412]">{t.mapHome.showAll}</strong>.
             </div>
           ) : (
             rides.map((ride) => (
@@ -626,7 +631,7 @@ export function MapHomeWorkspace() {
             <button
               type="button"
               onClick={openDrawer}
-              aria-label="Open navigation drawer"
+              aria-label={t.nav.openMenu}
               className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#050412] shadow-md transition active:scale-95 lg:hidden"
             >
               <Menu className="h-5 w-5" />
@@ -638,28 +643,38 @@ export function MapHomeWorkspace() {
             <button
               type="button"
               onClick={() => setSheetSnap("half")}
-              className="pointer-events-auto flex max-w-[60vw] items-center gap-2 rounded-2xl bg-white/95 px-3.5 py-2 text-xs font-bold text-[#050412] shadow-md backdrop-blur transition hover:bg-white sm:max-w-xs"
+              className="pointer-events-auto flex max-w-[54vw] items-center gap-2 rounded-2xl bg-white/95 px-3.5 py-2 text-xs font-bold text-[#050412] shadow-md backdrop-blur transition hover:bg-white sm:max-w-xs"
             >
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#1E90FF]" />
-              <span className="truncate">Pickup: {pickupLabel}</span>
+              <span className="truncate">
+                {t.mapHome.pickupPrefix} {translatePlaceName(pickupLabel, lang)}
+              </span>
             </button>
           </div>
 
-          {/* End: Compact Auth Actions (Single Sign In pill on narrow phones; Sign In + Register on >= sm) */}
+          {/* End: Language Toggle + Compact Auth Actions */}
           <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleDirection}
+              title={t.nav.switchLangTitle}
+              className="pointer-events-auto rounded-full border border-[#DCE3EE] bg-white/95 px-3 py-2 text-xs font-extrabold text-[#050412] shadow-md backdrop-blur transition hover:border-[#1E90FF] hover:text-[#1E90FF] lg:hidden"
+            >
+              {t.nav.toggleBadge}
+            </button>
             {!user && (
               <>
                 <Link
                   href="/login"
-                  className="pointer-events-auto rounded-full border border-[#DCE3EE] bg-white/95 px-3.5 py-2 text-xs font-bold text-[#050412] shadow-md backdrop-blur transition hover:bg-white"
+                  className="pointer-events-auto rounded-full border border-[#DCE3EE] bg-white/95 px-3 py-2 text-xs font-bold text-[#050412] shadow-md backdrop-blur transition hover:bg-white"
                 >
-                  Sign In
+                  {t.nav.signIn}
                 </Link>
                 <Link
                   href="/register"
                   className="pointer-events-auto hidden rounded-full bg-[#1E90FF] px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(30,144,255,0.35)] transition hover:bg-[#1574D6] sm:inline-flex"
                 >
-                  Register
+                  {t.nav.register}
                 </Link>
               </>
             )}
@@ -679,7 +694,7 @@ export function MapHomeWorkspace() {
                   : "bg-white/95 text-[#050412] hover:bg-white"
               }`}
             >
-              {city.name}
+              {translatePlaceName(city.name, lang)}
             </button>
           ))}
         </div>
@@ -696,8 +711,8 @@ export function MapHomeWorkspace() {
           type="button"
           onClick={handleLocateMe}
           disabled={locatingGps}
-          title="Use My Real GPS Location"
-          aria-label="Use My Real GPS Location"
+          title={t.mapHome.locateTitle}
+          aria-label={t.mapHome.locateTitle}
           className={`absolute bottom-[35dvh] end-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#1E90FF] shadow-md transition hover:bg-[#EBF5FF] active:scale-95 lg:bottom-24 lg:end-3 ${
             locatingGps ? "animate-pulse" : ""
           }`}
@@ -779,14 +794,14 @@ export function MapHomeWorkspace() {
                       type="text"
                       value={destQuery}
                       onChange={(e) => setDestQuery(e.target.value)}
-                      placeholder="Where to?"
+                      placeholder={t.mapHome.toPlaceholder}
                       className="w-full bg-transparent text-sm font-semibold text-[#050412] placeholder-[#8E98A8] focus:outline-none"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={() => setFilterOpen(true)}
-                    aria-label="Open filters"
+                    aria-label={t.mapHome.filtersBtn}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-[#DCE3EE] bg-white text-[#1E90FF]"
                   >
                     <SlidersHorizontal className="h-4 w-4" />
@@ -799,14 +814,14 @@ export function MapHomeWorkspace() {
                       type="text"
                       value={originQuery}
                       onChange={(e) => setOriginQuery(e.target.value)}
-                      placeholder="Pickup city"
+                      placeholder={t.mapHome.pickupCityPlaceholder}
                       className="rounded-[12px] border border-[#DCE3EE] bg-[#F7F9FC] px-3 py-2 text-xs font-medium"
                     />
                     <button
                       type="submit"
                       className="along-btn-primary py-2 text-xs"
                     >
-                      Find Rides ({rides.length})
+                      {t.mapHome.findRidesCount(rides.length)}
                     </button>
                   </div>
                 )}
@@ -828,7 +843,7 @@ export function MapHomeWorkspace() {
                         : "bg-[#E9EEF5] text-[#050412]"
                     }`}
                   >
-                    {city.name}
+                    {translatePlaceName(city.name, lang)}
                   </button>
                 ))}
                 {quickRoutes.slice(0, 2).map((r) => (
@@ -838,7 +853,8 @@ export function MapHomeWorkspace() {
                     onClick={() => applyQuickRoute(r)}
                     className="shrink-0 rounded-full border border-[#DCE3EE] bg-white px-3 py-1 text-xs font-semibold text-[#5E6878]"
                   >
-                    {r.originName} → {r.destName}
+                    {translatePlaceName(r.originName, lang)} {routeArrow(lang)}{" "}
+                    {translatePlaceName(r.destName, lang)}
                   </button>
                 ))}
               </div>
@@ -857,7 +873,7 @@ export function MapHomeWorkspace() {
               >
                 {rides.length === 0 && !loading ? (
                   <p className="py-6 text-center text-xs text-[#5E6878]">
-                    No rides found. Tap a city pill or clear filters.
+                    {t.mapHome.noRidesMobile}
                   </p>
                 ) : (
                   rides.map((ride) => (

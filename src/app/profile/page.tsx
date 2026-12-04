@@ -10,6 +10,12 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
+import { useDirection } from "@/components/shell/DirectionContext";
+import {
+  formatLocalizedOverview,
+  translateKycStatus,
+  translateRole,
+} from "@/lib/i18n";
 
 interface UserFullProfile {
   id: string;
@@ -28,6 +34,7 @@ interface UserFullProfile {
     totalReviews: number;
     reliabilityPct: number;
   };
+  topTags?: string[];
   aiOverview: string;
   vehicles: Array<{
     id: string;
@@ -51,6 +58,8 @@ interface UserFullProfile {
 
 export default function ProfilePage() {
   const router = useRouter();
+  const { lang, t } = useDirection();
+
   const [user, setUser] = useState<UserFullProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -101,7 +110,7 @@ export default function ProfilePage() {
       body: JSON.stringify({ kycIdNumber, kycNote }),
     });
     if (res.ok) {
-      setKycMsg("Verification request submitted! Admin will review shortly.");
+      setKycMsg(t.profile.kycSubmittedMsg);
       loadProfile();
     }
   }
@@ -124,7 +133,7 @@ export default function ProfilePage() {
       }),
     });
     if (res.ok) {
-      setVehicleMsg("Vehicle registered! You can now select it when publishing rides.");
+      setVehicleMsg(t.profile.vehicleAddedMsg);
       setMake("");
       setModel("");
       setColor("");
@@ -136,7 +145,7 @@ export default function ProfilePage() {
   if (loading || !user) {
     return (
       <p className="py-10 text-center text-sm text-[#5E6878]">
-        Loading profile...
+        {t.profile.loading}
       </p>
     );
   }
@@ -148,6 +157,19 @@ export default function ProfilePage() {
     .slice(0, 2)
     .toUpperCase();
 
+  const overviewText = formatLocalizedOverview(
+    {
+      name: user.name,
+      averageRating: user.stats.averageRating,
+      totalReviews: user.stats.totalReviews,
+      completedRides: user.stats.completedRides,
+      topTags: user.topTags,
+      isVerified: user.kycStatus === "VERIFIED",
+      fallbackOverview: user.aiOverview,
+    },
+    lang
+  );
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Identity Header */}
@@ -157,18 +179,22 @@ export default function ProfilePage() {
             {initials}
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-[22px] font-bold text-[#050412]">
                 {user.name}
               </h1>
+              <span className="rounded-full bg-[#E9EEF5] px-2.5 py-0.5 text-xs font-semibold text-[#050412]">
+                {translateRole(user.role, lang)}
+              </span>
               {user.kycStatus === "VERIFIED" && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF5FF] px-2.5 py-0.5 text-xs font-semibold text-[#1E90FF]">
-                  <BadgeCheck className="h-4 w-4" /> Verified
+                  <BadgeCheck className="h-4 w-4" /> {t.profile.verifiedBadge}
                 </span>
               )}
             </div>
             <p className="text-sm text-[#5E6878]">
-              {user.email} • {user.phone}
+              <span dir="ltr">{user.email}</span> •{" "}
+              <span dir="ltr">{user.phone}</span>
             </p>
             {user.bio && (
               <p className="mt-1 text-sm text-[#050412]">{user.bio}</p>
@@ -184,7 +210,7 @@ export default function ProfilePage() {
             {user.stats.completedRides}
           </p>
           <p className="mt-1 text-xs font-semibold text-[#5E6878]">
-            Rides Completed
+            {t.profile.ridesCompleted}
           </p>
         </div>
         <div className="along-card p-4 text-center">
@@ -195,7 +221,7 @@ export default function ProfilePage() {
               : "—"}
           </p>
           <p className="mt-1 text-xs font-semibold text-[#5E6878]">
-            Rating ({user.stats.totalReviews})
+            {t.profile.ratingLabel(user.stats.totalReviews)}
           </p>
         </div>
         <div className="along-card p-4 text-center">
@@ -203,37 +229,37 @@ export default function ProfilePage() {
             {user.stats.reliabilityPct}%
           </p>
           <p className="mt-1 text-xs font-semibold text-[#5E6878]">
-            Reliability
+            {t.profile.reliabilityLabel}
           </p>
         </div>
       </div>
 
-      {/* Deterministic AI Overview Card */}
+      {/* Deterministic Overview Card */}
       <div className="rounded-[16px] border border-[#8DCCFF] bg-[#EBF5FF] p-5">
         <div className="flex items-center gap-2 text-sm font-bold text-[#1E90FF]">
           <Sparkles className="h-4 w-4" />
-          AI Overview
+          {t.profile.aiOverviewTitle}
         </div>
         <p className="mt-2 text-sm leading-relaxed text-[#050412]">
-          {user.aiOverview}
+          {overviewText}
         </p>
       </div>
 
       {/* Verification Checklist & KYC */}
-      <div id="verification" className="along-card p-6 space-y-4">
+      <div id="verification" className="along-card space-y-4 p-6">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-[#1E90FF]" />
           <h2 className="text-[18px] font-bold text-[#050412]">
-            Verification Checklist
+            {t.profile.verificationTitle}
           </h2>
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-3">
           <div className="flex items-center gap-2 rounded-[12px] bg-[#DCFCE7] px-3.5 py-2.5 text-xs font-semibold text-[#16A34A]">
-            <CheckCircle2 className="h-4 w-4" /> Email Confirmed
+            <CheckCircle2 className="h-4 w-4" /> {t.profile.emailConfirmed}
           </div>
           <div className="flex items-center gap-2 rounded-[12px] bg-[#DCFCE7] px-3.5 py-2.5 text-xs font-semibold text-[#16A34A]">
-            <CheckCircle2 className="h-4 w-4" /> Phone Added
+            <CheckCircle2 className="h-4 w-4" /> {t.profile.phoneAdded}
           </div>
           <div
             className={`flex items-center gap-2 rounded-[12px] px-3.5 py-2.5 text-xs font-semibold ${
@@ -244,7 +270,8 @@ export default function ProfilePage() {
                 : "bg-[#E9EEF5] text-[#5E6878]"
             }`}
           >
-            <BadgeCheck className="h-4 w-4" /> Government ID: {user.kycStatus}
+            <BadgeCheck className="h-4 w-4" />{" "}
+            {t.profile.govIdStatus(translateKycStatus(user.kycStatus, lang))}
           </div>
         </div>
 
@@ -254,7 +281,7 @@ export default function ProfilePage() {
             className="space-y-3 border-t border-[#E9EEF5] pt-4"
           >
             <p className="text-sm font-semibold text-[#050412]">
-              Submit Government ID Verification
+              {t.profile.submitKycTitle}
             </p>
             {kycMsg && (
               <p className="text-xs font-semibold text-[#16A34A]">{kycMsg}</p>
@@ -265,14 +292,14 @@ export default function ProfilePage() {
                 required
                 value={kycIdNumber}
                 onChange={(e) => setKycIdNumber(e.target.value)}
-                placeholder="National ID / Driver License Number"
+                placeholder={t.profile.kycIdPlaceholder}
                 className="rounded-[12px] border border-[#DCE3EE] px-3.5 py-2.5 text-sm"
               />
               <input
                 type="text"
                 value={kycNote}
                 onChange={(e) => setKycNote(e.target.value)}
-                placeholder="Optional verification note"
+                placeholder={t.profile.kycNotePlaceholder}
                 className="rounded-[12px] border border-[#DCE3EE] px-3.5 py-2.5 text-sm"
               />
             </div>
@@ -280,7 +307,7 @@ export default function ProfilePage() {
               type="submit"
               className="along-btn-primary px-5 py-2.5 text-xs"
             >
-              Submit for Admin Verification
+              {t.profile.submitKycBtn}
             </button>
           </form>
         )}
@@ -295,10 +322,10 @@ export default function ProfilePage() {
             <CarFront className="h-5 w-5 text-[#1E90FF]" />
             <div>
               <p className="text-sm font-bold text-[#050412]">
-                Want to drive & publish rides?
+                {t.profile.wantToDriveTitle}
               </p>
               <p className="text-xs text-[#5E6878]">
-                Add a vehicle and trunk specs anytime to start offering seats.
+                {t.profile.wantToDriveDesc}
               </p>
             </div>
           </div>
@@ -307,16 +334,16 @@ export default function ProfilePage() {
             onClick={() => setShowVehicleForm(true)}
             className="along-btn-secondary px-4 py-2 text-xs"
           >
-            Register a Vehicle
+            {t.profile.registerVehicleBtn}
           </button>
         </div>
       ) : (
-        <div className="along-card p-6 space-y-4">
+        <div className="along-card space-y-4 p-6">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <CarFront className="h-5 w-5 text-[#1E90FF]" />
               <h2 className="text-[18px] font-bold text-[#050412]">
-                My Vehicles & Trunk Specs ({user.vehicles.length})
+                {t.profile.myVehiclesTitle(user.vehicles.length)}
               </h2>
             </div>
             {user.role === "PASSENGER" && user.vehicles.length === 0 && (
@@ -325,7 +352,7 @@ export default function ProfilePage() {
                 onClick={() => setShowVehicleForm(false)}
                 className="text-xs font-semibold text-[#5E6878] hover:text-[#050412]"
               >
-                Hide
+                {t.profile.hideBtn}
               </button>
             )}
           </div>
@@ -341,10 +368,13 @@ export default function ProfilePage() {
                     {v.color} {v.make} {v.model} ({v.year})
                   </p>
                   <p className="text-xs text-[#5E6878]">
-                    Plate: {v.plateNumber} • Max {v.maxPassengerSeats} seats
+                    {t.profile.plateMaxSeats(v.plateNumber, v.maxPassengerSeats)}
                   </p>
                   <p className="mt-1 text-xs text-[#1E90FF]">
-                    Trunk: {v.trunkDescription} ({v.maxLuggageUnits} units)
+                    {t.profile.trunkSpecLine(
+                      v.trunkDescription,
+                      v.maxLuggageUnits
+                    )}
                   </p>
                 </div>
               ))}
@@ -356,16 +386,18 @@ export default function ProfilePage() {
             className="space-y-3 border-t border-[#E9EEF5] pt-4"
           >
             <p className="text-sm font-semibold text-[#050412]">
-              Register a Vehicle (to publish rides)
+              {t.profile.registerVehicleFormTitle}
             </p>
             {vehicleMsg && (
-              <p className="text-xs font-semibold text-[#16A34A]">{vehicleMsg}</p>
+              <p className="text-xs font-semibold text-[#16A34A]">
+                {vehicleMsg}
+              </p>
             )}
             <div className="grid gap-3 sm:grid-cols-4">
               <input
                 type="text"
                 required
-                placeholder="Make (Hyundai)"
+                placeholder={t.profile.makePlaceholder}
                 value={make}
                 onChange={(e) => setMake(e.target.value)}
                 className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
@@ -373,7 +405,7 @@ export default function ProfilePage() {
               <input
                 type="text"
                 required
-                placeholder="Model (Elantra)"
+                placeholder={t.profile.modelPlaceholder}
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
                 className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
@@ -381,7 +413,7 @@ export default function ProfilePage() {
               <input
                 type="number"
                 required
-                placeholder="Year"
+                placeholder={t.profile.yearPlaceholder}
                 value={year}
                 onChange={(e) => setYear(Number(e.target.value))}
                 className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
@@ -389,7 +421,7 @@ export default function ProfilePage() {
               <input
                 type="text"
                 required
-                placeholder="Color"
+                placeholder={t.profile.colorPlaceholder}
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
                 className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
@@ -399,7 +431,7 @@ export default function ProfilePage() {
               <input
                 type="text"
                 required
-                placeholder="Plate Number"
+                placeholder={t.profile.platePlaceholder}
                 value={plateNumber}
                 onChange={(e) => setPlateNumber(e.target.value)}
                 className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
@@ -409,7 +441,7 @@ export default function ProfilePage() {
                 min={1}
                 max={8}
                 required
-                placeholder="Max Seats"
+                placeholder={t.profile.maxSeatsPlaceholder}
                 value={maxPassengerSeats}
                 onChange={(e) => setMaxPassengerSeats(Number(e.target.value))}
                 className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
@@ -417,7 +449,7 @@ export default function ProfilePage() {
               <input
                 type="text"
                 required
-                placeholder="Trunk Description"
+                placeholder={t.profile.trunkDescPlaceholder}
                 value={trunkDescription}
                 onChange={(e) => setTrunkDescription(e.target.value)}
                 className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
@@ -427,7 +459,7 @@ export default function ProfilePage() {
                 min={0}
                 max={20}
                 required
-                placeholder="Max Luggage Units"
+                placeholder={t.profile.maxLuggagePlaceholder}
                 value={maxLuggageUnits}
                 onChange={(e) => setMaxLuggageUnits(Number(e.target.value))}
                 className="rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm"
@@ -437,7 +469,7 @@ export default function ProfilePage() {
               type="submit"
               className="along-btn-primary px-5 py-2.5 text-xs"
             >
-              Add Vehicle
+              {t.profile.addVehicleBtn}
             </button>
           </form>
         </div>
@@ -446,10 +478,10 @@ export default function ProfilePage() {
       {/* Reviews */}
       <div className="along-card p-6">
         <h2 className="text-[18px] font-bold text-[#050412]">
-          Community Reviews ({user.reviewsReceived.length})
+          {t.profile.communityReviewsTitle(user.reviewsReceived.length)}
         </h2>
         {user.reviewsReceived.length === 0 ? (
-          <p className="mt-2 text-sm text-[#5E6878]">No reviews yet.</p>
+          <p className="mt-2 text-sm text-[#5E6878]">{t.profile.noReviews}</p>
         ) : (
           <div className="mt-4 space-y-3">
             {user.reviewsReceived.map((r) => (

@@ -5,9 +5,13 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { CarFront, MapPin } from "lucide-react";
 import { AlongLogo } from "@/components/ui/AlongLogo";
+import { useDirection } from "@/components/shell/DirectionContext";
+import { translateApiError } from "@/lib/i18n";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { lang, t } = useDirection();
+
   const [role, setRole] = useState<"PASSENGER" | "DRIVER">("PASSENGER");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -31,7 +35,7 @@ export default function RegisterPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Registration failed");
+        setError(translateApiError(data.error || "Registration failed", lang));
         return;
       }
 
@@ -43,7 +47,7 @@ export default function RegisterPage() {
       }
       router.refresh();
     } catch {
-      setError("Network error while registering");
+      setError(t.auth.networkErr);
     } finally {
       setSubmitting(false);
     }
@@ -55,10 +59,10 @@ export default function RegisterPage() {
         <div className="mb-6 flex flex-col items-center text-center">
           <AlongLogo size={44} showWordmark showTagline />
           <h1 className="mt-5 text-[22px] font-bold text-[#050412]">
-            Create your Along account
+            {t.auth.registerTitle}
           </h1>
           <p className="mt-1 text-sm text-[#5E6878]">
-            Choose how you want to use Along.
+            {t.auth.registerSubtitle}
           </p>
         </div>
 
@@ -72,7 +76,7 @@ export default function RegisterPage() {
           {/* Explicit Passenger vs Driver Role Selector */}
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-              I am registering as
+              {t.auth.registeringAs}
             </label>
             <div className="mt-2 grid grid-cols-2 gap-3">
               <button
@@ -94,10 +98,10 @@ export default function RegisterPage() {
                   <MapPin className="h-5 w-5" />
                 </div>
                 <span className="mt-2.5 text-sm font-bold text-[#050412]">
-                  Passenger
+                  {t.auth.passengerTitle}
                 </span>
                 <span className="mt-0.5 text-[11px] leading-snug text-[#5E6878]">
-                  I want to find & book rides anywhere
+                  {t.auth.passengerDesc}
                 </span>
               </button>
 
@@ -120,34 +124,42 @@ export default function RegisterPage() {
                   <CarFront className="h-5 w-5" />
                 </div>
                 <span className="mt-2.5 text-sm font-bold text-[#050412]">
-                  Driver
+                  {t.auth.driverTitle}
                 </span>
                 <span className="mt-0.5 text-[11px] leading-snug text-[#5E6878]">
-                  I have a car & want to publish rides
+                  {t.auth.driverDesc}
                 </span>
               </button>
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-              Full Name
+            <label
+              htmlFor="reg-name"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]"
+            >
+              {t.auth.fullNameLabel}
             </label>
             <input
+              id="reg-name"
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Your full name"
+              placeholder={t.auth.fullNamePlaceholder}
               className="mt-1.5 w-full rounded-[12px] border border-[#DCE3EE] bg-white px-3.5 py-2.5 text-sm focus:border-[#1E90FF] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-              Email
+            <label
+              htmlFor="reg-email"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]"
+            >
+              {t.auth.emailLabel}
             </label>
             <input
+              id="reg-email"
               type="email"
               dir="ltr"
               required
@@ -159,10 +171,14 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-              Phone Number
+            <label
+              htmlFor="reg-phone"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]"
+            >
+              {t.auth.phoneLabel}
             </label>
             <input
+              id="reg-phone"
               type="tel"
               dir="ltr"
               required
@@ -174,29 +190,38 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-              Password
+            <label
+              htmlFor="reg-password"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]"
+            >
+              {t.auth.passwordLabel}
             </label>
             <input
+              id="reg-password"
               type="password"
+              dir="ltr"
               required
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
-              className="mt-1.5 w-full rounded-[12px] border border-[#DCE3EE] bg-white px-3.5 py-2.5 text-sm focus:border-[#1E90FF] focus:outline-none"
+              placeholder={t.auth.minPasswordPlaceholder}
+              className="mt-1.5 w-full rounded-[12px] border border-[#DCE3EE] bg-white px-3.5 py-2.5 text-left text-sm focus:border-[#1E90FF] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-              Short Bio (Optional)
+            <label
+              htmlFor="reg-bio"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]"
+            >
+              {t.auth.bioLabel}
             </label>
             <input
+              id="reg-bio"
               type="text"
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="Daily commuter, punctual & friendly"
+              placeholder={t.auth.bioPlaceholder}
               className="mt-1.5 w-full rounded-[12px] border border-[#DCE3EE] bg-white px-3.5 py-2.5 text-sm focus:border-[#1E90FF] focus:outline-none"
             />
           </div>
@@ -207,20 +232,20 @@ export default function RegisterPage() {
             className="along-btn-primary w-full py-3 text-[15px]"
           >
             {submitting
-              ? "Creating account..."
+              ? t.auth.creatingAccount
               : role === "DRIVER"
-              ? "Register as Driver"
-              : "Register as Passenger"}
+              ? t.auth.registerAsDriverBtn
+              : t.auth.registerAsPassengerBtn}
           </button>
         </form>
 
         <p className="mt-5 text-center text-sm text-[#5E6878]">
-          Already have an account?{" "}
+          {t.auth.alreadyHaveAccount}{" "}
           <Link
             href="/login"
             className="font-semibold text-[#1E90FF] hover:underline"
           >
-            Sign In
+            {t.auth.signInBtn}
           </Link>
         </p>
       </div>

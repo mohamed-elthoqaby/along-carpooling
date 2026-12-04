@@ -4,9 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { AlongLogo } from "@/components/ui/AlongLogo";
+import { useDirection } from "@/components/shell/DirectionContext";
+import { translateApiError } from "@/lib/i18n";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { lang, t } = useDirection();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -26,7 +30,7 @@ export default function LoginPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Login failed");
+        setError(translateApiError(data.error || "Login failed", lang));
         return;
       }
 
@@ -38,7 +42,7 @@ export default function LoginPage() {
       }
       router.refresh();
     } catch {
-      setError("Network error while signing in");
+      setError(t.auth.networkErr);
     } finally {
       setSubmitting(false);
     }
@@ -50,11 +54,9 @@ export default function LoginPage() {
         <div className="mb-6 flex flex-col items-center text-center">
           <AlongLogo size={44} showWordmark showTagline />
           <h1 className="mt-5 text-[22px] font-bold text-[#050412]">
-            Welcome back
+            {t.auth.welcomeBack}
           </h1>
-          <p className="mt-1 text-sm text-[#5E6878]">
-            Sign in with your email to search, book, or publish rides.
-          </p>
+          <p className="mt-1 text-sm text-[#5E6878]">{t.auth.loginSubtitle}</p>
         </div>
 
         {error && (
@@ -65,10 +67,14 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-              Email
+            <label
+              htmlFor="login-email"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]"
+            >
+              {t.auth.emailLabel}
             </label>
             <input
+              id="login-email"
               type="email"
               dir="ltr"
               required
@@ -80,16 +86,20 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
-              Password
+            <label
+              htmlFor="login-password"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]"
+            >
+              {t.auth.passwordLabel}
             </label>
             <input
+              id="login-password"
               type="password"
               dir="ltr"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
+              placeholder={t.auth.passwordPlaceholder}
               className="mt-1.5 w-full rounded-[12px] border border-[#DCE3EE] bg-white px-3.5 py-3 text-left text-sm text-[#050412] focus:border-[#1E90FF] focus:outline-none"
             />
           </div>
@@ -99,17 +109,17 @@ export default function LoginPage() {
             disabled={submitting}
             className="along-btn-primary w-full py-3 text-[15px]"
           >
-            {submitting ? "Signing in..." : "Sign In"}
+            {submitting ? t.auth.signingIn : t.auth.signInBtn}
           </button>
         </form>
 
         <p className="mt-5 text-center text-sm text-[#5E6878]">
-          New to Along?{" "}
+          {t.auth.newToAlong}{" "}
           <Link
             href="/register"
             className="font-semibold text-[#1E90FF] hover:underline"
           >
-            Create an account
+            {t.auth.createAccountLink}
           </Link>
         </p>
       </div>

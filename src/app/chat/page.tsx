@@ -3,6 +3,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useCallback, useEffect, useState } from "react";
 import { BadgeCheck, MessageCircle, Send } from "lucide-react";
+import { useDirection } from "@/components/shell/DirectionContext";
+import { routeArrow, translatePlaceName } from "@/lib/i18n";
 
 interface ChatRoomSummary {
   id: string;
@@ -30,10 +32,14 @@ function ChatPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialRoomId = searchParams.get("roomId");
+  const { lang, t } = useDirection();
+  const locale = lang === "ar" ? "ar-EG" : "en-US";
 
   const [myUserId, setMyUserId] = useState<string | null>(null);
   const [rooms, setRooms] = useState<ChatRoomSummary[]>([]);
-  const [activeRoomId, setActiveRoomId] = useState<string | null>(initialRoomId);
+  const [activeRoomId, setActiveRoomId] = useState<string | null>(
+    initialRoomId
+  );
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
@@ -111,7 +117,7 @@ function ChatPageContent() {
   if (loading) {
     return (
       <p className="py-10 text-center text-sm text-[#5E6878]">
-        Loading messages...
+        {t.chat.loading}
       </p>
     );
   }
@@ -119,22 +125,19 @@ function ChatPageContent() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-[22px] font-bold text-[#050412]">Trip Messages</h1>
-        <p className="text-sm text-[#5E6878]">
-          1-to-1 trip coordination between drivers and passengers.
-        </p>
+        <h1 className="text-[22px] font-bold text-[#050412]">{t.chat.title}</h1>
+        <p className="text-sm text-[#5E6878]">{t.chat.subtitle}</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Rooms List */}
         <div className="along-card overflow-hidden">
           <div className="border-b border-[#DCE3EE] bg-[#F7F9FC] px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#5E6878]">
-            Conversations ({rooms.length})
+            {t.chat.conversationsCount(rooms.length)}
           </div>
           {rooms.length === 0 ? (
             <div className="p-6 text-center text-sm text-[#5E6878]">
-              No trip chats yet. Book a seat or message a driver from any ride
-              page.
+              {t.chat.noChatsLeft}
             </div>
           ) : (
             <div className="divide-y divide-[#E9EEF5]">
@@ -147,7 +150,7 @@ function ChatPageContent() {
                     key={r.id}
                     type="button"
                     onClick={() => setActiveRoomId(r.id)}
-                    className={`w-full px-4 py-3.5 text-left transition ${
+                    className={`w-full px-4 py-3.5 text-start transition ${
                       active ? "bg-[#EBF5FF]" : "hover:bg-[#F7F9FC]"
                     }`}
                   >
@@ -160,7 +163,9 @@ function ChatPageContent() {
                       )}
                     </div>
                     <p className="mt-0.5 truncate text-xs font-medium text-[#1E90FF]">
-                      {r.ride.originName} → {r.ride.destName}
+                      {translatePlaceName(r.ride.originName, lang)}{" "}
+                      {routeArrow(lang)}{" "}
+                      {translatePlaceName(r.ride.destName, lang)}
                     </p>
                     {r.messages[0] && (
                       <p className="mt-1 truncate text-xs text-[#5E6878]">
@@ -180,11 +185,15 @@ function ChatPageContent() {
             <>
               <div className="border-b border-[#DCE3EE] px-5 py-3.5">
                 <p className="text-sm font-bold text-[#050412]">
-                  {activeRoom.ride.originName} → {activeRoom.ride.destName}
+                  {translatePlaceName(activeRoom.ride.originName, lang)}{" "}
+                  {routeArrow(lang)}{" "}
+                  {translatePlaceName(activeRoom.ride.destName, lang)}
                 </p>
                 <p className="text-xs text-[#5E6878]">
-                  Departure:{" "}
-                  {new Date(activeRoom.ride.departureTime).toLocaleString()}
+                  {t.chat.departurePrefix}{" "}
+                  {new Date(activeRoom.ride.departureTime).toLocaleString(
+                    locale
+                  )}
                 </p>
               </div>
 
@@ -203,7 +212,9 @@ function ChatPageContent() {
                   return (
                     <div
                       key={m.id}
-                      className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                      className={`flex ${
+                        mine ? "justify-end" : "justify-start"
+                      }`}
                     >
                       <div
                         className={`max-w-[78%] rounded-[16px] px-4 py-2.5 text-sm ${
@@ -218,7 +229,7 @@ function ChatPageContent() {
                             mine ? "text-white/75" : "text-[#5E6878]"
                           }`}
                         >
-                          {new Date(m.createdAt).toLocaleTimeString([], {
+                          {new Date(m.createdAt).toLocaleTimeString(locale, {
                             hour: "2-digit",
                             minute: "2-digit",
                           })}
@@ -237,7 +248,7 @@ function ChatPageContent() {
                   type="text"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Write a message..."
+                  placeholder={t.chat.writePlaceholder}
                   className="flex-1 rounded-[12px] border border-[#DCE3EE] px-3.5 py-2.5 text-sm focus:border-[#1E90FF] focus:outline-none"
                 />
                 <button
@@ -245,7 +256,7 @@ function ChatPageContent() {
                   className="along-btn-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-sm"
                 >
                   <Send className="h-4 w-4" />
-                  Send
+                  {t.chat.sendBtn}
                 </button>
               </form>
             </>
@@ -253,14 +264,10 @@ function ChatPageContent() {
             <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-[#5E6878]">
               <MessageCircle className="h-10 w-10 text-[#8DCCFF]" />
               <p className="mt-3 text-sm font-semibold text-[#050412]">
-                {rooms.length === 0
-                  ? "No active conversations yet"
-                  : "Select a conversation"}
+                {rooms.length === 0 ? t.chat.noActiveTitle : t.chat.selectTitle}
               </p>
               <p className="mt-1 max-w-xs text-xs text-[#5E6878]">
-                {rooms.length === 0
-                  ? "Book a ride or click Chat on any ride details page to start coordinating pickup details."
-                  : "Choose a trip thread on the left to view and send messages."}
+                {rooms.length === 0 ? t.chat.noActiveDesc : t.chat.selectDesc}
               </p>
             </div>
           )}
@@ -275,7 +282,7 @@ export default function ChatPage() {
     <Suspense
       fallback={
         <p className="py-10 text-center text-sm text-[#5E6878]">
-          Loading chat...
+          جاري تحميل المحادثات...
         </p>
       }
     >

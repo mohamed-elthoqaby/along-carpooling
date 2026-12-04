@@ -3,6 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, Shield } from "lucide-react";
+import { useDirection } from "@/components/shell/DirectionContext";
+import {
+  formatCurrency,
+  routeArrow,
+  translateKycStatus,
+  translatePlaceName,
+  translateRideStatus,
+  translateRole,
+} from "@/lib/i18n";
 
 interface AdminStats {
   users: number;
@@ -34,16 +43,20 @@ interface AdminRide {
 
 export default function AdminPanelPage() {
   const router = useRouter();
+  const { lang, t } = useDirection();
+
   const [tab, setTab] = useState<"stats" | "users" | "rides">("stats");
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [rides, setRides] = useState<AdminRide[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState<"forbidden" | "failed" | null>(
+    null
+  );
 
   const loadAdminData = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setErrorCode(null);
     try {
       const [sRes, uRes, rRes] = await Promise.all([
         fetch("/api/admin/stats"),
@@ -56,7 +69,7 @@ export default function AdminPanelPage() {
         return;
       }
       if (sRes.status === 403) {
-        setError("Access Denied: Admin role required.");
+        setErrorCode("forbidden");
         return;
       }
 
@@ -70,7 +83,7 @@ export default function AdminPanelPage() {
       setUsers(uData.users ?? []);
       setRides(rData.rides ?? []);
     } catch {
-      setError("Failed to load admin data");
+      setErrorCode("failed");
     } finally {
       setLoading(false);
     }
@@ -109,15 +122,15 @@ export default function AdminPanelPage() {
   if (loading) {
     return (
       <p className="py-10 text-center text-sm text-[#5E6878]">
-        Loading admin panel...
+        {t.admin.loading}
       </p>
     );
   }
 
-  if (error) {
+  if (errorCode) {
     return (
       <div className="mt-8 rounded-[16px] bg-[#FEE2E2] p-6 text-sm font-semibold text-[#DC2626]">
-        {error}
+        {errorCode === "forbidden" ? t.admin.accessDenied : t.admin.loadError}
       </div>
     );
   }
@@ -128,27 +141,25 @@ export default function AdminPanelPage() {
         <Shield className="h-6 w-6 text-[#1E90FF]" />
         <div>
           <h1 className="text-[22px] font-bold text-[#050412]">
-            Along Admin Console
+            {t.admin.title}
           </h1>
-          <p className="text-sm text-[#5E6878]">
-            Platform metrics, KYC ID verification approval, user moderation, and
-            ride oversight.
-          </p>
+          <p className="text-sm text-[#5E6878]">{t.admin.subtitle}</p>
         </div>
       </div>
 
-      <div className="flex gap-6 border-b border-[#DCE3EE]">
+      <div className="flex gap-6 overflow-x-auto border-b border-[#DCE3EE]">
         {(
           [
-            { key: "stats", label: "Overview Stats" },
-            { key: "users", label: `Users & KYC (${users.length})` },
-            { key: "rides", label: `Rides (${rides.length})` },
+            { key: "stats", label: t.admin.statsTab },
+            { key: "users", label: t.admin.usersTab(users.length) },
+            { key: "rides", label: t.admin.ridesTab(rides.length) },
           ] as const
         ).map((item) => (
           <button
             key={item.key}
+            type="button"
             onClick={() => setTab(item.key)}
-            className={`border-b-2 pb-2.5 text-sm font-semibold ${
+            className={`shrink-0 border-b-2 pb-2.5 text-sm font-semibold ${
               tab === item.key
                 ? "border-[#1E90FF] text-[#1E90FF]"
                 : "border-transparent text-[#5E6878] hover:text-[#050412]"
@@ -163,7 +174,7 @@ export default function AdminPanelPage() {
         <div className="grid gap-4 md:grid-cols-3">
           <div className="along-card p-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#5E6878]">
-              Total Users
+              {t.admin.totalUsers}
             </p>
             <p className="mt-2 text-3xl font-extrabold text-[#050412]">
               {stats.users}
@@ -171,7 +182,7 @@ export default function AdminPanelPage() {
           </div>
           <div className="along-card p-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#5E6878]">
-              Total Rides
+              {t.admin.totalRides}
             </p>
             <p className="mt-2 text-3xl font-extrabold text-[#1E90FF]">
               {stats.rides}
@@ -179,7 +190,7 @@ export default function AdminPanelPage() {
           </div>
           <div className="along-card p-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#5E6878]">
-              Total Bookings
+              {t.admin.totalBookings}
             </p>
             <p className="mt-2 text-3xl font-extrabold text-[#16A34A]">
               {stats.bookings}
@@ -190,14 +201,14 @@ export default function AdminPanelPage() {
 
       {tab === "users" && (
         <div className="along-card overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-start text-sm">
             <thead className="border-b border-[#DCE3EE] bg-[#F7F9FC] text-[11px] font-bold uppercase tracking-wider text-[#5E6878]">
               <tr>
-                <th className="px-4 py-3">User</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">KYC Status</th>
-                <th className="px-4 py-3">Account</th>
-                <th className="px-4 py-3">Actions</th>
+                <th className="px-4 py-3 text-start">{t.admin.colUser}</th>
+                <th className="px-4 py-3 text-start">{t.admin.colRole}</th>
+                <th className="px-4 py-3 text-start">{t.admin.colKyc}</th>
+                <th className="px-4 py-3 text-start">{t.admin.colAccount}</th>
+                <th className="px-4 py-3 text-start">{t.admin.colActions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E9EEF5]">
@@ -205,14 +216,18 @@ export default function AdminPanelPage() {
                 <tr key={u.id}>
                   <td className="px-4 py-3">
                     <p className="font-semibold text-[#050412]">{u.name}</p>
-                    <p className="text-xs text-[#5E6878]">{u.email}</p>
+                    <p dir="ltr" className="text-xs text-[#5E6878]">
+                      {u.email}
+                    </p>
                     {u.kycIdNumber && (
                       <p className="text-[11px] text-[#1E90FF]">
-                        ID: {u.kycIdNumber}
+                        {t.admin.idPrefix} {u.kycIdNumber}
                       </p>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-xs font-semibold">{u.role}</td>
+                  <td className="px-4 py-3 text-xs font-semibold">
+                    {translateRole(u.role, lang)}
+                  </td>
                   <td className="px-4 py-3">
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -226,17 +241,17 @@ export default function AdminPanelPage() {
                       {u.kycStatus === "VERIFIED" && (
                         <BadgeCheck className="h-3.5 w-3.5" />
                       )}
-                      {u.kycStatus}
+                      {translateKycStatus(u.kycStatus, lang)}
                     </span>
                   </td>
                   <td className="px-4 py-3">
                     {u.isBanned ? (
                       <span className="rounded-full bg-[#FEE2E2] px-2.5 py-0.5 text-xs font-semibold text-[#DC2626]">
-                        Banned
+                        {t.admin.bannedBadge}
                       </span>
                     ) : (
                       <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-semibold text-[#16A34A]">
-                        Active
+                        {t.admin.activeBadge}
                       </span>
                     )}
                   </td>
@@ -244,26 +259,29 @@ export default function AdminPanelPage() {
                     <div className="flex flex-wrap gap-1.5">
                       {u.kycStatus !== "VERIFIED" && (
                         <button
+                          type="button"
                           onClick={() => updateKyc(u.id, "VERIFIED")}
                           className="rounded-lg bg-[#1E90FF] px-2.5 py-1 text-xs font-semibold text-white"
                         >
-                          Approve KYC
+                          {t.admin.approveKycBtn}
                         </button>
                       )}
                       {u.kycStatus === "PENDING" && (
                         <button
+                          type="button"
                           onClick={() => updateKyc(u.id, "UNVERIFIED")}
                           className="rounded-lg border border-[#DCE3EE] px-2.5 py-1 text-xs font-semibold text-[#5E6878]"
                         >
-                          Reject KYC
+                          {t.admin.rejectKycBtn}
                         </button>
                       )}
                       {u.role !== "ADMIN" && (
                         <button
+                          type="button"
                           onClick={() => toggleBan(u.id)}
                           className="rounded-lg border border-[#DC2626] px-2.5 py-1 text-xs font-semibold text-[#DC2626] hover:bg-[#FEE2E2]"
                         >
-                          {u.isBanned ? "Unban" : "Ban"}
+                          {u.isBanned ? t.admin.unbanBtn : t.admin.banBtn}
                         </button>
                       )}
                     </div>
@@ -277,31 +295,37 @@ export default function AdminPanelPage() {
 
       {tab === "rides" && (
         <div className="along-card overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-start text-sm">
             <thead className="border-b border-[#DCE3EE] bg-[#F7F9FC] text-[11px] font-bold uppercase tracking-wider text-[#5E6878]">
               <tr>
-                <th className="px-4 py-3">Route</th>
-                <th className="px-4 py-3">Driver</th>
-                <th className="px-4 py-3">Price</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Action</th>
+                <th className="px-4 py-3 text-start">{t.admin.colRoute}</th>
+                <th className="px-4 py-3 text-start">{t.admin.colDriver}</th>
+                <th className="px-4 py-3 text-start">{t.admin.colPrice}</th>
+                <th className="px-4 py-3 text-start">{t.admin.colStatus}</th>
+                <th className="px-4 py-3 text-start">{t.admin.colActions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E9EEF5]">
               {rides.map((r) => (
                 <tr key={r.id}>
                   <td className="px-4 py-3 font-semibold text-[#050412]">
-                    {r.originName} → {r.destName}
+                    {translatePlaceName(r.originName, lang)} {routeArrow(lang)}{" "}
+                    {translatePlaceName(r.destName, lang)}
                   </td>
                   <td className="px-4 py-3 text-[#5E6878]">{r.driver.name}</td>
-                  <td className="px-4 py-3 font-semibold">{r.price} EGP</td>
-                  <td className="px-4 py-3 text-xs font-semibold">{r.status}</td>
+                  <td className="px-4 py-3 font-semibold">
+                    {formatCurrency(r.price, lang)}
+                  </td>
+                  <td className="px-4 py-3 text-xs font-semibold">
+                    {translateRideStatus(r.status, lang)}
+                  </td>
                   <td className="px-4 py-3">
                     <button
+                      type="button"
                       onClick={() => deleteRide(r.id)}
                       className="rounded-lg bg-[#DC2626] px-3 py-1 text-xs font-semibold text-white hover:opacity-90"
                     >
-                      Delete
+                      {t.admin.deleteBtn}
                     </button>
                   </td>
                 </tr>

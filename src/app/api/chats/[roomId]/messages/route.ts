@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { markRoomMessagesAsRead } from "@/services/chat.service";
 
 const messageSchema = z.object({
   body: z.string().trim().min(1, "Message cannot be empty").max(1000),
 });
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ roomId: string }> }
 ) {
   const session = await getCurrentUser();
@@ -43,6 +44,13 @@ export async function GET(
     session.role !== "ADMIN"
   ) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  if (
+    req.nextUrl.searchParams.get("markRead") === "true" &&
+    (room.driverId === session.userId || room.passengerId === session.userId)
+  ) {
+    await markRoomMessagesAsRead(session.userId, roomId).catch(() => {});
   }
 
   const messages = await prisma.chatMessage.findMany({

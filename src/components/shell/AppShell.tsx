@@ -50,8 +50,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { lang, t, toggleDirection } = useDirection();
 
   const [user, setUser] = useState<ShellUser | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const isMapHome = pathname === "/";
+  const isFullViewportRoute = isMapHome || pathname.startsWith("/chat");
   const hideMobileDock = pathname === "/login" || pathname === "/register";
 
   useEffect(() => {
@@ -73,6 +75,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       window.removeEventListener("along:auth-changed", loadUser);
     };
   }, [pathname]);
+
+  useEffect(() => {
+    if (!user) {
+      setUnreadCount(0);
+      return;
+    }
+    let cancelled = false;
+    async function fetchUnread() {
+      try {
+        const res = await fetch("/api/chats/unread-count", {
+          cache: "no-store",
+        });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (!cancelled) {
+          setUnreadCount(Number(data.unreadCount) || 0);
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    }
+
+    fetchUnread();
+    const timer = setInterval(fetchUnread, 10_000);
+    window.addEventListener("along:unread-updated", fetchUnread);
+    window.addEventListener("focus", fetchUnread);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener("along:unread-updated", fetchUnread);
+      window.removeEventListener("focus", fetchUnread);
+    };
+  }, [user]);
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -168,13 +203,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/chat"
               title={t.nav.chat}
-              className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
+              className={`relative flex h-11 w-11 items-center justify-center rounded-xl transition ${
                 isActive("/chat")
                   ? "bg-[#EBF5FF] text-[#1E90FF]"
                   : "text-[#5E6878] hover:bg-[#E9EEF5] hover:text-[#050412]"
               }`}
             >
               <MessageCircle className="h-5 w-5" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -end-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold text-white shadow-xs">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
             </Link>
 
             <Link
@@ -292,7 +332,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </header>
           )}
 
-          {isMapHome ? (
+          {isFullViewportRoute ? (
             <main className="relative h-full w-full flex-1 overflow-hidden">
               {children}
             </main>
@@ -363,13 +403,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/chat"
               aria-label={t.nav.chat}
               title={t.nav.chat}
-              className={`flex items-center justify-center rounded-full px-3.5 py-2 transition-all active:scale-95 ${
+              className={`relative flex items-center justify-center rounded-full px-3.5 py-2 transition-all active:scale-95 ${
                 isActive("/chat")
                   ? "bg-[#1E90FF]/14 text-[#1E90FF] ring-1 ring-[#1E90FF]/20"
                   : "text-[#5E6878] hover:text-[#050412]"
               }`}
             >
               <MessageCircle className="h-5 w-5" />
+              {unreadCount > 0 && (
+                <span className="absolute top-0.5 end-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold text-white shadow-xs">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
             </Link>
 
             {/* 5. Profile (routes guests cleanly to /login) */}

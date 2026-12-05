@@ -223,17 +223,19 @@ model ChatRoom {
 }
 
 model ChatMessage {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   roomId    String
   senderId  String?
   body      String
-  isSystem  Boolean  @default(false)
-  createdAt DateTime @default(now())
+  isSystem  Boolean   @default(false)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
 
   room   ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
   sender User?    @relation(fields: [senderId], references: [id], onDelete: SetNull)
 
   @@index([roomId, createdAt])
+  @@index([roomId, readAt])
 }
 
 model SavedSearch {

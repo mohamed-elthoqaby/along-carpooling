@@ -6,6 +6,7 @@ import "./globals.css";
 import { DirectionProvider } from "@/components/shell/DirectionContext";
 import { AppShell } from "@/components/shell/AppShell";
 import { SwRegister } from "@/components/pwa/SwRegister";
+import { ZoomGuard } from "@/components/layout/ZoomGuard";
 
 const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
@@ -27,6 +28,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  minimumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
   themeColor: "#1E90FF",
 };
 
@@ -43,6 +50,7 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${cairo.variable} h-full antialiased`}
     >
       <body className="h-full overflow-hidden bg-[#F7F9FC] text-[#050412]">
+        <ZoomGuard />
         <SwRegister />
         <DirectionProvider>
           <Suspense

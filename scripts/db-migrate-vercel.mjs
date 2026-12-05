@@ -68,7 +68,8 @@ try {
     await prisma.$executeRawUnsafe(`ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "pickupStage" TEXT NOT NULL DEFAULT 'WAITING';`);
     await prisma.$executeRawUnsafe(`ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "arrivedAt" TIMESTAMP(3);`);
     await prisma.$executeRawUnsafe(`ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "passengerComingAt" TIMESTAMP(3);`);
-    console.log("[db-migrate-vercel] Verified enums, live GPS columns, and negotiation columns.");
+    await prisma.$executeRawUnsafe(`ALTER TABLE "ChatMessage" ADD COLUMN IF NOT EXISTS "readAt" TIMESTAMP(3);`);
+    console.log("[db-migrate-vercel] Verified enums, live GPS, negotiation, and chat readAt columns.");
 
     // Always ensure admin@along.com exists without overwriting other users
     const adminExists = await prisma.user.findUnique({

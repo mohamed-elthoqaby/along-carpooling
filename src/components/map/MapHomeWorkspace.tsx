@@ -11,9 +11,11 @@ import {
 } from "react";
 import {
   ArrowUpDown,
+  CarFront,
   Clock,
   LocateFixed,
   MapPin,
+  Navigation,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
@@ -102,6 +104,17 @@ export function MapHomeWorkspace() {
   const [savedSearches, setSavedSearches] = useState<SavedRoute[]>([]);
   const [selectedRideId, setSelectedRideId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeBooking, setActiveBooking] = useState<{
+    id: string;
+    status: string;
+    ride: { originName: string; destName: string; status: string };
+  } | null>(null);
+  const [activeDriverRide, setActiveDriverRide] = useState<{
+    id: string;
+    originName: string;
+    destName: string;
+    status: string;
+  } | null>(null);
 
   // Mobile Draggable Bottom Sheet State (60fps GPU translate3d via direct DOM ref)
   const [sheetSnap, setSheetSnap] = useState<SheetSnap>("collapsed");
@@ -193,6 +206,49 @@ export function MapHomeWorkspace() {
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setActiveBooking(null);
+      setActiveDriverRide(null);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/bookings/my-bookings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d?.bookings) return;
+        const found = (d.bookings as Array<{
+          id: string;
+          status: string;
+          ride: { originName: string; destName: string; status: string };
+        }>).find(
+          (b) =>
+            ["PENDING", "COUNTER_OFFERED", "CONFIRMED"].includes(b.status) &&
+            b.ride?.status === "OPEN"
+        );
+        setActiveBooking(found ?? null);
+      })
+      .catch(() => {});
+
+    fetch("/api/rides/my-rides")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d?.rides) return;
+        const found = (d.rides as Array<{
+          id: string;
+          originName: string;
+          destName: string;
+          status: string;
+        }>).find((r) => r.status === "OPEN");
+        setActiveDriverRide(found ?? null);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const handleMapClick = useCallback(
     (clickLat: number, clickLng: number) => {
@@ -564,7 +620,7 @@ export function MapHomeWorkspace() {
           </div>
         </div>
 
-        <div className="flex-1 space-y-3 overflow-y-auto overflow-x-hidden bg-[#F7F9FC] py-3.5 ps-3.5 pe-4">
+        <div className="no-scrollbar flex-1 space-y-3 overflow-y-auto overflow-x-hidden bg-[#F7F9FC] py-3.5 ps-3.5 pe-4">
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-bold uppercase tracking-wider text-[#5E6878]">
               {loading
@@ -699,6 +755,42 @@ export function MapHomeWorkspace() {
           </div>
         )}
 
+        {/* Active Live Trip / Driver Ride Sticky Floating Banners */}
+        {(activeDriverRide || activeBooking) && (
+          <div className="pointer-events-none absolute inset-x-4 top-16 z-20 flex flex-col items-center gap-2 lg:top-4">
+            {activeDriverRide && (
+              <Link
+                href={`/driver/rides/${activeDriverRide.id}`}
+                className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full bg-[#050412] px-4 py-2 text-xs font-bold text-white shadow-lg ring-1 ring-white/15 transition hover:bg-[#1E293B]"
+              >
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#22C55E]" />
+                <CarFront className="h-3.5 w-3.5 text-[#8DCCFF]" />
+                <span className="truncate">
+                  {t.liveTrip.activeDriverBanner}:{" "}
+                  {translatePlaceName(activeDriverRide.originName, lang)}{" "}
+                  {routeArrow(lang)}{" "}
+                  {translatePlaceName(activeDriverRide.destName, lang)}
+                </span>
+              </Link>
+            )}
+            {activeBooking && (
+              <Link
+                href={`/trips/${activeBooking.id}`}
+                className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full bg-[#1E90FF] px-4 py-2 text-xs font-bold text-white shadow-lg ring-1 ring-white/20 transition hover:bg-[#1878D8]"
+              >
+                <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+                <Navigation className="h-3.5 w-3.5" />
+                <span className="truncate">
+                  {t.liveTrip.activeTripBanner}:{" "}
+                  {translatePlaceName(activeBooking.ride.originName, lang)}{" "}
+                  {routeArrow(lang)}{" "}
+                  {translatePlaceName(activeBooking.ride.destName, lang)}
+                </span>
+              </Link>
+            )}
+          </div>
+        )}
+
         {/* Floating Locate Me / Recenter Button */}
         <button
           type="button"
@@ -821,7 +913,7 @@ export function MapHomeWorkspace() {
               </form>
 
               {/* Quick City & Route Pills */}
-              <div className="mt-2.5 flex gap-1.5 overflow-x-auto pb-1">
+              <div className="no-scrollbar mt-2.5 flex gap-1.5 overflow-x-auto pb-1">
                 {CITY_PRESETS.map((city) => (
                   <button
                     key={city.name}
@@ -862,7 +954,7 @@ export function MapHomeWorkspace() {
                     setSheetSnap("half");
                   }
                 }}
-                className="mt-3 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-24"
+                className="no-scrollbar mt-3 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-24"
               >
                 {rides.length === 0 && !loading ? (
                   <p className="py-6 text-center text-xs text-[#5E6878]">

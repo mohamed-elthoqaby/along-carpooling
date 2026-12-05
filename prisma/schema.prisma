@@ -28,6 +28,7 @@ enum RideStatus {
 
 enum BookingStatus {
   PENDING
+  COUNTER_OFFERED
   CONFIRMED
   REJECTED
   CANCELLED
@@ -120,6 +121,10 @@ model Ride {
   price                      Float
   instantBooking             Boolean    @default(false)
   liveLocationSharingEnabled Boolean    @default(false)
+  driverLat                  Float?
+  driverLng                  Float?
+  driverHeading              Float?
+  driverLocationUpdatedAt    DateTime?
   maxLuggageUnits            Int        @default(6)
   amenities                  String[]   @default([])
   status                     RideStatus @default(OPEN)
@@ -142,9 +147,18 @@ model Booking {
   passengerId    String
   seatsRequested Int
   luggageSize    LuggageSize   @default(NONE)
-  luggageUnits   Int           @default(0)
-  totalFare      Float         @default(0)
-  paymentStatus  PaymentStatus @default(NONE)
+  luggageUnits      Int           @default(0)
+  totalFare         Float         @default(0)
+  offeredPrice      Float?
+  counterOfferPrice Float?
+  agreedPrice       Float?
+  pickupName        String?
+  pickupLat         Float?
+  pickupLng         Float?
+  pickupStage       String        @default("WAITING")
+  arrivedAt         DateTime?
+  passengerComingAt DateTime?
+  paymentStatus     PaymentStatus @default(NONE)
   status         BookingStatus @default(PENDING)
   createdAt      DateTime      @default(now())
   cancelledAt    DateTime?

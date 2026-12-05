@@ -53,8 +53,22 @@ try {
     await prisma.$executeRawUnsafe(`ALTER TYPE "Role" ADD VALUE IF NOT EXISTS 'PASSENGER';`);
     await prisma.$executeRawUnsafe(`ALTER TYPE "Role" ADD VALUE IF NOT EXISTS 'DRIVER';`);
     await prisma.$executeRawUnsafe(`ALTER TYPE "Role" ADD VALUE IF NOT EXISTS 'ADMIN';`);
+    await prisma.$executeRawUnsafe(`ALTER TYPE "BookingStatus" ADD VALUE IF NOT EXISTS 'COUNTER_OFFERED';`);
     await prisma.$executeRawUnsafe(`ALTER TABLE "User" ALTER COLUMN "passwordHash" DROP NOT NULL;`);
-    console.log("[db-migrate-vercel] Verified Role enum (PASSENGER, DRIVER, ADMIN) and nullable passwordHash.");
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Ride" ADD COLUMN IF NOT EXISTS "driverLat" DOUBLE PRECISION;`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Ride" ADD COLUMN IF NOT EXISTS "driverLng" DOUBLE PRECISION;`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Ride" ADD COLUMN IF NOT EXISTS "driverHeading" DOUBLE PRECISION;`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Ride" ADD COLUMN IF NOT EXISTS "driverLocationUpdatedAt" TIMESTAMP(3);`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "offeredPrice" DOUBLE PRECISION;`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "counterOfferPrice" DOUBLE PRECISION;`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "agreedPrice" DOUBLE PRECISION;`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "pickupName" TEXT;`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "pickupLat" DOUBLE PRECISION;`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "pickupLng" DOUBLE PRECISION;`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "pickupStage" TEXT NOT NULL DEFAULT 'WAITING';`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "arrivedAt" TIMESTAMP(3);`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "passengerComingAt" TIMESTAMP(3);`);
+    console.log("[db-migrate-vercel] Verified enums, live GPS columns, and negotiation columns.");
 
     // Always ensure admin@along.com exists without overwriting other users
     const adminExists = await prisma.user.findUnique({

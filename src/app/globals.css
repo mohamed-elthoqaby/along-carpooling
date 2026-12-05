@@ -105,3 +105,12 @@ html[lang="ar"] body,
     0 10px 30px rgba(5, 4, 18, 0.14),
     inset 0 1px 1px rgba(255, 255, 255, 0.92);
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

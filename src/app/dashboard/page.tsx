@@ -29,7 +29,7 @@ interface BookingItem {
   luggageSize: string;
   totalFare: number;
   paymentStatus: string;
-  status: "PENDING" | "CONFIRMED" | "REJECTED" | "CANCELLED";
+  status: "PENDING" | "COUNTER_OFFERED" | "CONFIRMED" | "REJECTED" | "CANCELLED";
   ride: {
     id: string;
     originName: string;
@@ -71,7 +71,7 @@ interface PublishedRide {
     id: string;
     seatsRequested: number;
     luggageSize: string;
-    status: "PENDING" | "CONFIRMED" | "REJECTED" | "CANCELLED";
+    status: "PENDING" | "COUNTER_OFFERED" | "CONFIRMED" | "REJECTED" | "CANCELLED";
     passenger: { id: string; name: string; phone: string; kycStatus: string };
   }>;
   standbyRequests: Array<{
@@ -430,6 +430,18 @@ export default function YourRidesDashboardPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
+                    {b.ride.status === "OPEN" &&
+                      (b.status === "CONFIRMED" ||
+                        b.status === "PENDING" ||
+                        b.status === "COUNTER_OFFERED") && (
+                        <Link
+                          href={`/trips/${b.id}`}
+                          className="along-btn-primary inline-flex items-center gap-1 px-3.5 py-2 text-xs"
+                        >
+                          {lang === "ar" ? "الرحلة المباشرة" : "Live Trip"}
+                        </Link>
+                      )}
+
                     <button
                       type="button"
                       onClick={() => handleOpenTripChat(b.ride.id)}
@@ -440,7 +452,9 @@ export default function YourRidesDashboardPage() {
                     </button>
 
                     {b.ride.status === "OPEN" &&
-                      (b.status === "CONFIRMED" || b.status === "PENDING") && (
+                      (b.status === "CONFIRMED" ||
+                        b.status === "PENDING" ||
+                        b.status === "COUNTER_OFFERED") && (
                         <button
                           type="button"
                           onClick={() => handleBookingAction(b.id, "CANCELLED")}
@@ -514,7 +528,13 @@ export default function YourRidesDashboardPage() {
                   </div>
 
                   {ride.status === "OPEN" && (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      <Link
+                        href={`/driver/rides/${ride.id}`}
+                        className="along-btn-primary inline-flex items-center gap-1 px-3.5 py-2 text-xs"
+                      >
+                        {lang === "ar" ? "إدارة الرحلة مباشرة" : "Live Driver View"}
+                      </Link>
                       <button
                         type="button"
                         onClick={() => handleRideStatus(ride.id, "COMPLETED")}

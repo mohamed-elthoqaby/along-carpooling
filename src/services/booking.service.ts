@@ -130,15 +130,31 @@ async function promoteNextStandby(
   });
 }
 
+export interface RequestBookingOptions {
+  offeredPrice?: number;
+  pickupName?: string;
+  pickupLat?: number;
+  pickupLng?: number;
+}
+
 export async function requestBooking(
   passengerId: string,
   rideId: string,
   seatsRequested: number,
   luggageSize: LuggageSizeType = "NONE",
-  db: PrismaClient = prisma
+  db: PrismaClient = prisma,
+  options: RequestBookingOptions = {}
 ) {
   if (!Number.isInteger(seatsRequested) || seatsRequested <= 0) {
     throw new ServiceError("Requested seats must be a positive integer", 400);
+  }
+  if (
+    options.offeredPrice !== undefined &&
+    (typeof options.offeredPrice !== "number" ||
+      Number.isNaN(options.offeredPrice) ||
+      options.offeredPrice < 0)
+  ) {
+    throw new ServiceError("Offered price must be 0 or greater", 400);
   }
 
   return db.$transaction(async (tx) => {
@@ -169,8 +185,12 @@ export async function requestBooking(
       }
     }
 
-    const totalFare = ride.price * seatsRequested;
-    const isInstant = Boolean(ride.instantBooking);
+    const offeredPrice = options.offeredPrice;
+    const isCustomOffer =
+      offeredPrice !== undefined && offeredPrice !== ride.price;
+    const isInstant = Boolean(ride.instantBooking) && !isCustomOffer;
+    const effectiveUnitPrice = offeredPrice ?? ride.price;
+    const totalFare = effectiveUnitPrice * seatsRequested;
 
     if (isInstant) {
       await tx.ride.update({
@@ -187,6 +207,12 @@ export async function requestBooking(
         luggageSize: luggageSize as LuggageSize,
         luggageUnits,
         totalFare,
+        offeredPrice: offeredPrice ?? ride.price,
+        agreedPrice: isInstant ? effectiveUnitPrice : null,
+        pickupName: options.pickupName?.trim() || null,
+        pickupLat: options.pickupLat ?? null,
+        pickupLng: options.pickupLng ?? null,
+        pickupStage: isInstant ? "EN_ROUTE" : "WAITING",
         paymentStatus: isInstant
           ? PaymentStatus.SIMULATED_PAID
           : PaymentStatus.NONE,
@@ -201,7 +227,7 @@ export async function requestBooking(
       passengerId,
       isInstant
         ? `Instant Booking Confirmed — ${seatsRequested} seat(s), ${luggageSize} bag (${totalFare} EGP simulated paid)`
-        : `Booking Requested — ${seatsRequested} seat(s), ${luggageSize} bag (awaiting driver approval)`
+        : `Booking Requested — ${seatsRequested} seat(s), ${luggageSize} bag (${effectiveUnitPrice} EGP/seat offer, awaiting driver approval)`
     );
 
     return booking;
@@ -211,8 +237,9 @@ export async function requestBooking(
 export async function respondToBooking(
   driverId: string,
   bookingId: string,
-  action: "CONFIRMED" | "REJECTED",
-  db: PrismaClient = prisma
+  action: "CONFIRMED" | "REJECTED" | "COUNTER_OFFER",
+  db: PrismaClient = prisma,
+  counterOfferPrice?: number
 ) {
   return db.$transaction(async (tx) => {
     const booking = await tx.booking.findUnique({
@@ -226,7 +253,10 @@ export async function respondToBooking(
     if (booking.ride.driverId !== driverId) {
       throw new ServiceError("Unauthorized to manage this booking", 403);
     }
-    if (booking.status !== BookingStatus.PENDING) {
+    if (
+      booking.status !== BookingStatus.PENDING &&
+      booking.status !== BookingStatus.COUNTER_OFFERED
+    ) {
       throw new ServiceError("Only pending bookings can be updated", 400);
     }
 
@@ -234,6 +264,23 @@ export async function respondToBooking(
       return tx.booking.update({
         where: { id: bookingId },
         data: { status: BookingStatus.REJECTED },
+      });
+    }
+
+    if (action === "COUNTER_OFFER") {
+      if (
+        typeof counterOfferPrice !== "number" ||
+        Number.isNaN(counterOfferPrice) ||
+        counterOfferPrice < 0
+      ) {
+        throw new ServiceError("Counter-offer price must be 0 or greater", 400);
+      }
+      return tx.booking.update({
+        where: { id: bookingId },
+        data: {
+          status: BookingStatus.COUNTER_OFFERED,
+          counterOfferPrice,
+        },
       });
     }
 
@@ -256,6 +303,10 @@ export async function respondToBooking(
       }
     }
 
+    const agreedUnitPrice =
+      booking.offeredPrice ?? lockedRide?.price ?? booking.ride.price;
+    const finalTotalFare = agreedUnitPrice * booking.seatsRequested;
+
     await tx.ride.update({
       where: { id: booking.rideId },
       data: {
@@ -269,6 +320,9 @@ export async function respondToBooking(
       where: { id: bookingId },
       data: {
         status: BookingStatus.CONFIRMED,
+        agreedPrice: agreedUnitPrice,
+        totalFare: finalTotalFare,
+        pickupStage: "EN_ROUTE",
         paymentStatus: PaymentStatus.SIMULATED_PAID,
       },
     });
@@ -278,10 +332,166 @@ export async function respondToBooking(
       booking.rideId,
       driverId,
       booking.passengerId,
-      `Booking Confirmed — ${booking.seatsRequested} seat(s) (${booking.totalFare} EGP simulated paid)`
+      `Booking Confirmed — ${booking.seatsRequested} seat(s) (${finalTotalFare} EGP simulated paid)`
     );
 
     return updated;
+  });
+}
+
+export async function respondToCounterOffer(
+  passengerId: string,
+  bookingId: string,
+  action: "ACCEPT" | "DECLINE" | "REOFFER",
+  revisedOfferedPrice?: number,
+  db: PrismaClient = prisma
+) {
+  return db.$transaction(async (tx) => {
+    const booking = await tx.booking.findUnique({
+      where: { id: bookingId },
+      include: { ride: true },
+    });
+
+    if (!booking) {
+      throw new ServiceError("Booking not found", 404);
+    }
+    if (booking.passengerId !== passengerId) {
+      throw new ServiceError("Unauthorized to respond to this offer", 403);
+    }
+    if (booking.status !== BookingStatus.COUNTER_OFFERED) {
+      throw new ServiceError("No active counter-offer on this booking", 400);
+    }
+
+    if (action === "DECLINE") {
+      return tx.booking.update({
+        where: { id: bookingId },
+        data: {
+          status: BookingStatus.CANCELLED,
+          cancelledAt: new Date(),
+        },
+      });
+    }
+
+    if (action === "REOFFER") {
+      if (
+        typeof revisedOfferedPrice !== "number" ||
+        Number.isNaN(revisedOfferedPrice) ||
+        revisedOfferedPrice < 0
+      ) {
+        throw new ServiceError("Revised price must be 0 or greater", 400);
+      }
+      return tx.booking.update({
+        where: { id: bookingId },
+        data: {
+          status: BookingStatus.PENDING,
+          offeredPrice: revisedOfferedPrice,
+          counterOfferPrice: null,
+          totalFare: revisedOfferedPrice * booking.seatsRequested,
+        },
+      });
+    }
+
+    // ACCEPT counter-offer: lock ride row, verify seats & trunk, decrement seats
+    const lockedRide = await lockRideForUpdate(tx, booking.rideId);
+    const currentSeats = lockedRide
+      ? lockedRide.availableSeats
+      : booking.ride.availableSeats;
+
+    if (currentSeats < booking.seatsRequested) {
+      throw new ServiceError("Not enough available seats", 409);
+    }
+
+    const reqUnits = booking.luggageUnits ?? 0;
+    const maxUnits = lockedRide?.maxLuggageUnits ?? booking.ride.maxLuggageUnits;
+    if (reqUnits > 0 && typeof maxUnits === "number") {
+      const usedUnits = await getConfirmedLuggageUnits(tx, booking.rideId);
+      const fit = evaluateLuggageFit(usedUnits, reqUnits, maxUnits);
+      if (fit.status === "EXCEEDS_CAPACITY") {
+        throw new ServiceError(fit.message, 409);
+      }
+    }
+
+    const agreedUnitPrice =
+      booking.counterOfferPrice ?? lockedRide?.price ?? booking.ride.price;
+    const finalTotalFare = agreedUnitPrice * booking.seatsRequested;
+
+    await tx.ride.update({
+      where: { id: booking.rideId },
+      data: { availableSeats: { decrement: booking.seatsRequested } },
+    });
+
+    const confirmed = await tx.booking.update({
+      where: { id: bookingId },
+      data: {
+        status: BookingStatus.CONFIRMED,
+        agreedPrice: agreedUnitPrice,
+        totalFare: finalTotalFare,
+        pickupStage: "EN_ROUTE",
+        paymentStatus: PaymentStatus.SIMULATED_PAID,
+      },
+    });
+
+    await ensureTripChatRoom(
+      tx,
+      booking.rideId,
+      booking.ride.driverId,
+      passengerId,
+      `Counter-offer Accepted — ${booking.seatsRequested} seat(s) at ${agreedUnitPrice} EGP/seat`
+    );
+
+    return confirmed;
+  });
+}
+
+export type PickupStageType =
+  | "WAITING"
+  | "EN_ROUTE"
+  | "ARRIVED"
+  | "PASSENGER_COMING"
+  | "BOARDED"
+  | "COMPLETED";
+
+export async function updateBookingPickupStage(
+  userId: string,
+  bookingId: string,
+  stage: PickupStageType,
+  db: PrismaClient = prisma
+) {
+  const booking = await db.booking.findUnique({
+    where: { id: bookingId },
+    include: { ride: true },
+  });
+
+  if (!booking) {
+    throw new ServiceError("Booking not found", 404);
+  }
+  if (booking.status !== BookingStatus.CONFIRMED) {
+    throw new ServiceError("Pickup stages apply to confirmed bookings only", 400);
+  }
+
+  if (stage === "PASSENGER_COMING") {
+    if (booking.passengerId !== userId) {
+      throw new ServiceError("Only the passenger can signal I'm Coming", 403);
+    }
+    return db.booking.update({
+      where: { id: bookingId },
+      data: {
+        pickupStage: "PASSENGER_COMING",
+        passengerComingAt: new Date(),
+      },
+    });
+  }
+
+  if (booking.ride.driverId !== userId) {
+    throw new ServiceError("Only the driver can update this pickup stage", 403);
+  }
+
+  return db.booking.update({
+    where: { id: bookingId },
+    data: {
+      pickupStage: stage,
+      ...(stage === "ARRIVED" ? { arrivedAt: new Date() } : {}),
+    },
   });
 }
 

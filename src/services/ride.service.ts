@@ -73,6 +73,7 @@ export async function createRide(
     throw new ServiceError("Departure time must be in the future", 400);
   }
 
+  let resolvedVehicleId: string | null = data.vehicleId ?? null;
   let maxLuggageUnits = data.maxLuggageUnits ?? 6;
   if (data.vehicleId) {
     const vehicle = await db.vehicle.findUnique({
@@ -89,6 +90,30 @@ export async function createRide(
     }
     if (data.maxLuggageUnits === undefined) {
       maxLuggageUnits = vehicle.maxLuggageUnits;
+    }
+  } else {
+    const defaultVehicle =
+      db.vehicle && typeof db.vehicle.findFirst === "function"
+        ? await db.vehicle.findFirst({
+            where: { driverId },
+            orderBy: { createdAt: "desc" },
+          })
+        : null;
+    if (!defaultVehicle) {
+      throw new ServiceError(
+        "Register your car first to publish rides",
+        400
+      );
+    }
+    resolvedVehicleId = defaultVehicle.id;
+    if (data.totalSeats > defaultVehicle.maxPassengerSeats) {
+      throw new ServiceError(
+        `Seats cannot exceed vehicle capacity (${defaultVehicle.maxPassengerSeats})`,
+        400
+      );
+    }
+    if (data.maxLuggageUnits === undefined) {
+      maxLuggageUnits = defaultVehicle.maxLuggageUnits;
     }
   }
 
@@ -109,7 +134,7 @@ export async function createRide(
   return db.ride.create({
     data: {
       driverId,
-      vehicleId: data.vehicleId ?? null,
+      vehicleId: resolvedVehicleId,
       originName: data.originName.trim(),
       originLat: data.originLat,
       originLng: data.originLng,

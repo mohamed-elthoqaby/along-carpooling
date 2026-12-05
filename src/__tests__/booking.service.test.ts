@@ -12,6 +12,8 @@ import {
   joinStandbyQueue,
   requestBooking,
   respondToBooking,
+  respondToCounterOffer,
+  updateBookingPickupStage,
 } from "@/services/booking.service";
 
 describe("Booking & Standby Engine (src/services/booking.service.ts)", () => {
@@ -285,5 +287,166 @@ describe("Booking & Standby Engine (src/services/booking.service.ts)", () => {
       where: { id: "ride-2" },
       data: { availableSeats: { decrement: 1 } },
     });
+  });
+
+  it("forces PENDING when passenger sends custom offeredPrice even on instantBooking", async () => {
+    const rideUpdate = vi.fn(async () => ({}));
+    const db = {
+      $transaction: vi.fn(async (cb) =>
+        cb({
+          ride: {
+            findUnique: vi.fn(async () => ({
+              id: "ride-1",
+              driverId: "driver-1",
+              availableSeats: 3,
+              price: 95,
+              status: RideStatus.OPEN,
+              instantBooking: true,
+              maxLuggageUnits: 6,
+            })),
+            update: rideUpdate,
+          },
+          booking: {
+            findFirst: vi.fn(async () => null),
+            create: vi.fn(async ({ data }) => ({ id: "b-offer", ...data })),
+          },
+        })
+      ),
+    } as unknown as PrismaClient;
+
+    const booking = await requestBooking(
+      "passenger-1",
+      "ride-1",
+      1,
+      "SMALL",
+      db,
+      { offeredPrice: 80, pickupName: "University Gate" }
+    );
+    expect(booking.status).toBe(BookingStatus.PENDING);
+    expect(booking.offeredPrice).toBe(80);
+    expect(rideUpdate).not.toHaveBeenCalled();
+  });
+
+  it("handles COUNTER_OFFER from driver and ACCEPT from passenger to lock seat & agreedPrice", async () => {
+    const dbCounter = {
+      $transaction: vi.fn(async (cb) =>
+        cb({
+          booking: {
+            findUnique: vi.fn(async () => ({
+              id: "b-offer",
+              rideId: "ride-1",
+              passengerId: "passenger-1",
+              seatsRequested: 1,
+              offeredPrice: 80,
+              status: BookingStatus.PENDING,
+              ride: {
+                id: "ride-1",
+                driverId: "driver-1",
+                availableSeats: 3,
+                price: 95,
+                status: RideStatus.OPEN,
+              },
+            })),
+            update: vi.fn(async ({ data }) => ({ id: "b-offer", ...data })),
+          },
+        })
+      ),
+    } as unknown as PrismaClient;
+
+    const countered = await respondToBooking(
+      "driver-1",
+      "b-offer",
+      "COUNTER_OFFER",
+      dbCounter,
+      90
+    );
+    expect(countered.status).toBe(BookingStatus.COUNTER_OFFERED);
+    expect(countered.counterOfferPrice).toBe(90);
+
+    const rideUpdate = vi.fn(async () => ({}));
+    const dbAccept = {
+      $transaction: vi.fn(async (cb) =>
+        cb({
+          booking: {
+            findUnique: vi.fn(async () => ({
+              id: "b-offer",
+              rideId: "ride-1",
+              passengerId: "passenger-1",
+              seatsRequested: 1,
+              offeredPrice: 80,
+              counterOfferPrice: 90,
+              status: BookingStatus.COUNTER_OFFERED,
+              ride: {
+                id: "ride-1",
+                driverId: "driver-1",
+                availableSeats: 3,
+                price: 95,
+                status: RideStatus.OPEN,
+              },
+            })),
+            update: vi.fn(async ({ data }) => ({ id: "b-offer", ...data })),
+          },
+          ride: {
+            findUnique: vi.fn(async () => ({
+              id: "ride-1",
+              driverId: "driver-1",
+              availableSeats: 3,
+              price: 95,
+              status: RideStatus.OPEN,
+              instantBooking: false,
+              maxLuggageUnits: 6,
+            })),
+            update: rideUpdate,
+          },
+        })
+      ),
+    } as unknown as PrismaClient;
+
+    const accepted = await respondToCounterOffer(
+      "passenger-1",
+      "b-offer",
+      "ACCEPT",
+      undefined,
+      dbAccept
+    );
+    expect(accepted.status).toBe(BookingStatus.CONFIRMED);
+    expect(accepted.agreedPrice).toBe(90);
+    expect(accepted.totalFare).toBe(90);
+    expect(rideUpdate).toHaveBeenCalledWith({
+      where: { id: "ride-1" },
+      data: { availableSeats: { decrement: 1 } },
+    });
+  });
+
+  it("enforces pickupStage transitions EN_ROUTE -> ARRIVED -> PASSENGER_COMING -> BOARDED", async () => {
+    let stage = "WAITING";
+    const makeDb = () =>
+      ({
+        booking: {
+          findUnique: vi.fn(async () => ({
+            id: "b-1",
+            passengerId: "passenger-1",
+            status: BookingStatus.CONFIRMED,
+            pickupStage: stage,
+            ride: { driverId: "driver-1", status: RideStatus.OPEN },
+          })),
+          update: vi.fn(async ({ data }) => {
+            stage = data.pickupStage;
+            return { id: "b-1", ...data };
+          }),
+        },
+      }) as unknown as PrismaClient;
+
+    await updateBookingPickupStage("driver-1", "b-1", "EN_ROUTE", makeDb());
+    expect(stage).toBe("EN_ROUTE");
+
+    await updateBookingPickupStage("driver-1", "b-1", "ARRIVED", makeDb());
+    expect(stage).toBe("ARRIVED");
+
+    await updateBookingPickupStage("passenger-1", "b-1", "PASSENGER_COMING", makeDb());
+    expect(stage).toBe("PASSENGER_COMING");
+
+    await updateBookingPickupStage("driver-1", "b-1", "BOARDED", makeDb());
+    expect(stage).toBe("BOARDED");
   });
 });

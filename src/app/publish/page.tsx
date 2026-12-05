@@ -58,12 +58,15 @@ export default function PublishRideWizardPage() {
 
   // Step 4: Vehicle & Trunk
   const [vehicles, setVehicles] = useState<VehicleItem[]>([]);
+  const [vehiclesLoaded, setVehiclesLoaded] = useState(false);
   const [vehicleId, setVehicleId] = useState("");
   const [maxLuggageUnits, setMaxLuggageUnits] = useState(6);
   const [newMake, setNewMake] = useState("");
   const [newModel, setNewModel] = useState("");
+  const [newYear, setNewYear] = useState(2023);
   const [newColor, setNewColor] = useState("");
   const [newPlate, setNewPlate] = useState("");
+  const [newMaxSeats, setNewMaxSeats] = useState(4);
   const [addingVehicle, setAddingVehicle] = useState(false);
 
   // Step 5: Live Tracking Privacy
@@ -93,7 +96,8 @@ export default function PublishRideWizardPage() {
           setMaxLuggageUnits(list[0].maxLuggageUnits);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setVehiclesLoaded(true));
   }, [router]);
 
   const selectedVehicle = vehicles.find((v) => v.id === vehicleId);
@@ -150,12 +154,12 @@ export default function PublishRideWizardPage() {
         body: JSON.stringify({
           make: newMake.trim(),
           model: newModel.trim(),
-          year: 2023,
+          year: Number(newYear) || 2023,
           color: newColor.trim(),
           plateNumber: newPlate.trim(),
-          maxPassengerSeats: Math.max(4, totalSeats),
+          maxPassengerSeats: Math.max(1, Number(newMaxSeats) || 4),
           trunkDescription: "Standard trunk",
-          maxLuggageUnits,
+          maxLuggageUnits: Number(maxLuggageUnits),
         }),
       });
       const data = await res.json();
@@ -211,7 +215,7 @@ export default function PublishRideWizardPage() {
         setError(translateApiError(data.error || "Failed to publish ride", lang));
         return;
       }
-      router.push("/rides");
+      router.push(`/driver/rides/${data.ride.id}`);
       router.refresh();
     } catch {
       setError(t.auth.networkErr);
@@ -221,6 +225,112 @@ export default function PublishRideWizardPage() {
   }
 
   const stepsList = t.publish.steps;
+
+  if (!vehiclesLoaded) {
+    return (
+      <p className="py-10 text-center text-sm text-[#5E6878]">
+        {t.brand.loading}
+      </p>
+    );
+  }
+
+  // Strict Vehicle Gate: block ride publishing until user registers at least one vehicle
+  if (vehicles.length === 0) {
+    return (
+      <div className="mx-auto max-w-xl space-y-5">
+        <div>
+          <h1 className="text-[22px] font-bold text-[#050412]">
+            {t.liveTrip.vehicleGateTitle}
+          </h1>
+          <p className="mt-1 text-sm text-[#5E6878]">
+            {t.liveTrip.vehicleGateDesc}
+          </p>
+        </div>
+
+        {error && (
+          <div className="rounded-[12px] bg-[#FEE2E2] p-3 text-sm font-medium text-[#DC2626]">
+            {error}
+          </div>
+        )}
+
+        <div className="along-card space-y-4 p-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              type="text"
+              placeholder={t.publish.makePlaceholder}
+              value={newMake}
+              onChange={(e) => setNewMake(e.target.value)}
+              className="rounded-[12px] border border-[#DCE3EE] bg-white px-3.5 py-2.5 text-sm"
+            />
+            <input
+              type="text"
+              placeholder={t.publish.modelPlaceholder}
+              value={newModel}
+              onChange={(e) => setNewModel(e.target.value)}
+              className="rounded-[12px] border border-[#DCE3EE] bg-white px-3.5 py-2.5 text-sm"
+            />
+            <input
+              type="number"
+              min={1990}
+              max={2030}
+              placeholder={t.profile.yearPlaceholder}
+              value={newYear}
+              onChange={(e) => setNewYear(Number(e.target.value))}
+              className="rounded-[12px] border border-[#DCE3EE] bg-white px-3.5 py-2.5 text-sm"
+            />
+            <input
+              type="text"
+              placeholder={t.publish.colorPlaceholder}
+              value={newColor}
+              onChange={(e) => setNewColor(e.target.value)}
+              className="rounded-[12px] border border-[#DCE3EE] bg-white px-3.5 py-2.5 text-sm"
+            />
+            <input
+              type="text"
+              placeholder={t.publish.platePlaceholder}
+              value={newPlate}
+              onChange={(e) => setNewPlate(e.target.value)}
+              className="rounded-[12px] border border-[#DCE3EE] bg-white px-3.5 py-2.5 text-sm"
+            />
+            <input
+              type="number"
+              min={1}
+              max={8}
+              placeholder={t.profile.maxSeatsPlaceholder}
+              value={newMaxSeats}
+              onChange={(e) => setNewMaxSeats(Number(e.target.value))}
+              className="rounded-[12px] border border-[#DCE3EE] bg-white px-3.5 py-2.5 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5E6878]">
+              {t.publish.maxLuggageLabel}
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={20}
+              value={maxLuggageUnits}
+              onChange={(e) => setMaxLuggageUnits(Number(e.target.value))}
+              className="mt-1 w-32 rounded-[12px] border border-[#DCE3EE] px-3 py-2 text-sm font-semibold"
+            />
+          </div>
+
+          <button
+            type="button"
+            disabled={addingVehicle}
+            onClick={handleQuickAddVehicle}
+            className="along-btn-primary w-full py-3 text-sm"
+          >
+            {addingVehicle
+              ? t.publish.savingVehicle
+              : t.publish.saveSelectVehicle}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

@@ -6,6 +6,7 @@ import { getH3Index } from "@/lib/h3";
 function createMockDb() {
   return {
     vehicle: {
+      findFirst: vi.fn(async () => null),
       findUnique: vi.fn(async () => ({
         id: "veh-1",
         driverId: "driver-1",
@@ -69,6 +70,17 @@ describe("Ride Service (src/services/ride.service.ts)", () => {
     await expect(
       createRide("driver-1", { ...validInput, price: -10 }, db)
     ).rejects.toThrow(ServiceError);
+  });
+
+  it("blocks publishing when user has 0 registered vehicles (vehicle gate)", async () => {
+    const db = createMockDb();
+    await expect(
+      createRide(
+        "user-no-car",
+        { ...validInput, vehicleId: undefined as unknown as string },
+        db
+      )
+    ).rejects.toThrow("Register your car first to publish rides");
   });
 
   it("queries PostgreSQL using H3 gridDisk cells without returning hexagons", async () => {

@@ -131,6 +131,11 @@ export default function RegisterPage() {
                 </span>
               </button>
             </div>
+            <p className="mt-2 text-[11px] text-[#5E6878]">
+              {lang === "ar"
+                ? "يمكنك الحجز كراكب أو نشر رحلات كسائق من نفس الحساب (بإضافة سيارتك لاحقاً)."
+                : "Every account can both book rides and publish rides once you add your vehicle."}
+            </p>
           </div>
 
           <div>

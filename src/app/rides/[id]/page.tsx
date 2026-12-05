@@ -8,6 +8,8 @@ import {
   Briefcase,
   CheckCircle2,
   Clock,
+  Crosshair,
+  MapPin,
   MessageCircle,
   Radio,
   Star,
@@ -109,6 +111,11 @@ function RideDetailsContent() {
   const [bookingMsg, setBookingMsg] = useState("");
   const [bookingErr, setBookingErr] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [offeredPrice, setOfferedPrice] = useState<number | null>(null);
+  const [pickupName, setPickupName] = useState("");
+  const [pickupLat, setPickupLat] = useState<number | null>(null);
+  const [pickupLng, setPickupLng] = useState<number | null>(null);
+  const [locatingPickup, setLocatingPickup] = useState(false);
 
   const [rating, setRating] = useState(5);
   const [selectedTags, setSelectedTags] = useState<string[]>(["Punctual"]);
@@ -132,6 +139,7 @@ function RideDetailsContent() {
     if (res.ok) {
       const data = await res.json();
       setRide(data.ride);
+      setOfferedPrice(data.ride?.price ?? null);
     }
   }, [id]);
 
@@ -161,6 +169,25 @@ function RideDetailsContent() {
     return () => controller.abort();
   }, [id, ride, luggageSize, validSeats]);
 
+  function handleUseMyPickupGps() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    setLocatingPickup(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setPickupLat(pos.coords.latitude);
+        setPickupLng(pos.coords.longitude);
+        if (!pickupName.trim()) {
+          setPickupName(lang === "ar" ? "موقعي الحالي (GPS)" : "My current GPS location");
+        }
+        setLocatingPickup(false);
+      },
+      () => {
+        setLocatingPickup(false);
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
   async function handleBook(e: FormEvent) {
     e.preventDefault();
     setBookingErr("");
@@ -170,7 +197,14 @@ function RideDetailsContent() {
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rideId: id, seatsRequested, luggageSize }),
+        body: JSON.stringify({
+          rideId: id,
+          seatsRequested,
+          luggageSize,
+          ...(offeredPrice && offeredPrice > 0 ? { offeredPrice } : {}),
+          ...(pickupName.trim() ? { pickupName: pickupName.trim() } : {}),
+          ...(pickupLat != null && pickupLng != null ? { pickupLat, pickupLng } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -181,12 +215,7 @@ function RideDetailsContent() {
         setBookingErr(translateApiError(data.error || "Booking failed", lang));
         return;
       }
-      setBookingMsg(
-        data.booking.status === "CONFIRMED"
-          ? t.rideDetail.confirmedMsg
-          : t.rideDetail.pendingMsg
-      );
-      loadRide();
+      router.push(`/trips/${data.booking.id}`);
     } catch {
       setBookingErr(t.rideDetail.networkErr);
     } finally {
@@ -551,6 +580,61 @@ function RideDetailsContent() {
                 </div>
               )}
 
+              {/* inDrive Fare Offer & Optional Pickup Pin */}
+              <div className="space-y-3 rounded-[14px] border border-[#DCE3EE] bg-[#F8FAFC] p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-[#050412]">{t.liveTrip.offerFareTitle}</p>
+                    <p className="text-[11px] text-[#5E6878]">{t.liveTrip.offerFareHint}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOfferedPrice((p) => Math.max(10, (p ?? ride.price) - 5))
+                      }
+                      className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#DCE3EE] bg-white text-sm font-bold text-[#050412] hover:bg-[#E9EEF5]"
+                    >
+                      -5
+                    </button>
+                    <span className="min-w-[72px] text-center text-sm font-extrabold text-[#1E90FF]">
+                      {offeredPrice ?? ride.price} {t.rideCard.perSeat}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOfferedPrice((p) => (p ?? ride.price) + 5)
+                      }
+                      className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#DCE3EE] bg-white text-sm font-bold text-[#050412] hover:bg-[#E9EEF5]"
+                    >
+                      +5
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <MapPin className="pointer-events-none absolute top-1/2 start-3 h-3.5 w-3.5 -translate-y-1/2 text-[#5E6878]" />
+                    <input
+                      type="text"
+                      value={pickupName}
+                      onChange={(e) => setPickupName(e.target.value)}
+                      placeholder={t.liveTrip.pickupNotePlaceholder}
+                      className="w-full rounded-[10px] border border-[#DCE3EE] bg-white py-2 pe-3 ps-8 text-xs text-[#050412] placeholder:text-[#94A3B8] focus:border-[#1E90FF] focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleUseMyPickupGps}
+                    disabled={locatingPickup}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-[10px] border border-[#DCE3EE] bg-white px-3 py-2 text-xs font-semibold text-[#050412] hover:bg-[#E9EEF5]"
+                  >
+                    <Crosshair className="h-3.5 w-3.5 text-[#1E90FF]" />
+                    {t.liveTrip.useMyGpsBtn}
+                  </button>
+                </div>
+              </div>
+
               {/* Action CTAs */}
               {!isFull ? (
                 <div className="space-y-2.5 pt-1">
@@ -565,10 +649,10 @@ function RideDetailsContent() {
                       ? t.rideDetail.processing
                       : luggageFit?.status === "EXCEEDS_CAPACITY"
                       ? t.rideDetail.exceedsTrunkBtn
-                      : ride.instantBooking
-                      ? t.rideDetail.instantBookCta(ride.price * seatsRequested)
+                      : ride.instantBooking && (offeredPrice ?? ride.price) === ride.price
+                      ? t.rideDetail.instantBookCta((offeredPrice ?? ride.price) * seatsRequested)
                       : t.rideDetail.requestSeatCta(
-                          ride.price * seatsRequested
+                          (offeredPrice ?? ride.price) * seatsRequested
                         )}
                   </button>
                   <button

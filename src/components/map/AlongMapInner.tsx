@@ -12,7 +12,7 @@ export interface MapPointItem {
   label: string;
   priceLabel?: string;
   selected?: boolean;
-  kind?: "ride" | "center" | "origin" | "dest";
+  kind?: "ride" | "center" | "origin" | "dest" | "car" | "offer" | "passenger";
   onClick?: () => void;
 }
 
@@ -120,6 +120,77 @@ function createPricePillElement(point: MapPointItem): HTMLButtonElement {
   });
 
   return btn;
+}
+
+function createCarMarkerElement(label: string): HTMLDivElement {
+  const wrap = document.createElement("div");
+  wrap.style.display = "flex";
+  wrap.style.flexDirection = "column";
+  wrap.style.alignItems = "center";
+  wrap.style.pointerEvents = "none";
+
+  const circle = document.createElement("div");
+  circle.style.width = "38px";
+  circle.style.height = "38px";
+  circle.style.borderRadius = "9999px";
+  circle.style.background = "#1E90FF";
+  circle.style.border = "3px solid #FFFFFF";
+  circle.style.boxShadow = "0 6px 18px rgba(30,144,255,0.45)";
+  circle.style.display = "flex";
+  circle.style.alignItems = "center";
+  circle.style.justifyContent = "center";
+  circle.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>`;
+
+  const badge = document.createElement("span");
+  badge.textContent = label;
+  badge.style.marginTop = "3px";
+  badge.style.padding = "2px 8px";
+  badge.style.borderRadius = "9999px";
+  badge.style.background = "#050412";
+  badge.style.color = "#FFFFFF";
+  badge.style.fontSize = "10px";
+  badge.style.fontWeight = "700";
+  badge.style.whiteSpace = "nowrap";
+  badge.style.boxShadow = "0 2px 6px rgba(5,4,18,0.28)";
+
+  wrap.appendChild(circle);
+  wrap.appendChild(badge);
+  return wrap;
+}
+
+function createSpotPinElement(
+  label: string,
+  bgColor: string
+): HTMLDivElement {
+  const wrap = document.createElement("div");
+  wrap.style.display = "flex";
+  wrap.style.flexDirection = "column";
+  wrap.style.alignItems = "center";
+  wrap.style.pointerEvents = "none";
+
+  const dot = document.createElement("div");
+  dot.style.width = "16px";
+  dot.style.height = "16px";
+  dot.style.borderRadius = "9999px";
+  dot.style.background = bgColor;
+  dot.style.border = "3px solid #FFFFFF";
+  dot.style.boxShadow = "0 3px 10px rgba(5,4,18,0.3)";
+
+  const tag = document.createElement("span");
+  tag.textContent = label;
+  tag.style.marginTop = "2px";
+  tag.style.padding = "1px 7px";
+  tag.style.borderRadius = "9999px";
+  tag.style.background = bgColor;
+  tag.style.color = "#FFFFFF";
+  tag.style.fontSize = "10px";
+  tag.style.fontWeight = "700";
+  tag.style.whiteSpace = "nowrap";
+  tag.style.boxShadow = "0 2px 6px rgba(5,4,18,0.25)";
+
+  wrap.appendChild(dot);
+  wrap.appendChild(tag);
+  return wrap;
 }
 
 const AlongMapInner = memo(function AlongMapInner({
@@ -473,12 +544,31 @@ const AlongMapInner = memo(function AlongMapInner({
     }
 
     for (const p of points) {
-      if (p.kind !== "ride") continue;
-      const el = createPricePillElement(p);
-      const marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
-        .setLngLat([p.lng, p.lat])
-        .addTo(map);
-      markersRef.current.push(marker);
+      if (p.kind === "ride") {
+        const el = createPricePillElement(p);
+        const marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
+          .setLngLat([p.lng, p.lat])
+          .addTo(map);
+        markersRef.current.push(marker);
+      } else if (p.kind === "car") {
+        const el = createCarMarkerElement(p.label);
+        const marker = new maplibregl.Marker({ element: el, anchor: "center" })
+          .setLngLat([p.lng, p.lat])
+          .addTo(map);
+        markersRef.current.push(marker);
+      } else if (p.kind === "offer") {
+        const el = createSpotPinElement(p.priceLabel || p.label, "#D97706");
+        const marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
+          .setLngLat([p.lng, p.lat])
+          .addTo(map);
+        markersRef.current.push(marker);
+      } else if (p.kind === "passenger") {
+        const el = createSpotPinElement(p.label, "#16A34A");
+        const marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
+          .setLngLat([p.lng, p.lat])
+          .addTo(map);
+        markersRef.current.push(marker);
+      }
     }
   }, [points]);
 

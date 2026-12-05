@@ -95,14 +95,38 @@ export function translateRideStatus(status: string, lang: Language): string {
 }
 
 export function translateBookingStatus(status: string, lang: Language): string {
-  if (lang === "en") return status;
+  if (lang === "en") return status.replaceAll("_", " ");
   const map: Record<string, string> = {
     PENDING: "قيد المراجعة",
+    COUNTER_OFFERED: "عرض سعر مضاد",
     CONFIRMED: "مؤكد",
     REJECTED: "مرفوض",
     CANCELLED: "ملغى",
   };
   return map[status] ?? status;
+}
+
+export function translatePickupStage(stage: string, lang: Language): string {
+  if (lang === "en") {
+    const enMap: Record<string, string> = {
+      WAITING: "Waiting",
+      EN_ROUTE: "Driver En Route",
+      ARRIVED: "Driver Arrived",
+      PASSENGER_COMING: "Passenger Coming",
+      BOARDED: "On Board",
+      COMPLETED: "Completed",
+    };
+    return enMap[stage] ?? stage;
+  }
+  const arMap: Record<string, string> = {
+    WAITING: "بانتظار الموافقة",
+    EN_ROUTE: "السائق في طريقه إليك",
+    ARRIVED: "السائق وصل لنقطة الالتقاء",
+    PASSENGER_COMING: "الراكب في الطريق إليك",
+    BOARDED: "الراكب على متن السيارة",
+    COMPLETED: "مكتملة",
+  };
+  return arMap[stage] ?? stage;
 }
 
 export function translateStandbyStatus(status: string, lang: Language): string {
@@ -632,6 +656,60 @@ export const translations = {
       colStatus: "الحالة",
       deleteBtn: "حذف",
     },
+    liveTrip: {
+      loading: "جاري تحميل حالة الرحلة المباشرة...",
+      offerFareTitle: "اقترح السعر لكل مقعد (inDrive)",
+      offerFareHint: "السعر المقترح يمر بموافقة السائق؛ السعر الأساسي يحجز فوراً إذا كان مفعّلاً.",
+      pickupNotePlaceholder: "نقطة الالتقاء على الطريق (اختياري)",
+      useMyGpsBtn: "تحديد موقعي",
+      activeTripBanner: "لديك رحلة نشطة الآن — متابعة الرحلة المباشرة",
+      activeDriverBanner: "وضع السائق: لديك رحلة نشطة — فتح لوحة القيادة",
+      waitingTitle: "بانتظار رد السائق...",
+      waitingSubtitle: "تم إرسال عرضك للسائق. يتم تحديث الحالة تلقائياً كل 3 ثوانٍ.",
+      yourOfferLabel: "عرضك المقترح:",
+      cancelRequestBtn: "إلغاء الطلب",
+      counterTitle: "عرض السائق سعراً جديداً",
+      counterSubtitle: "يمكنك قبول السعر الجديد أو إرسال عرض سعر آخر.",
+      acceptCounterBtn: (price: number) => `قبول ${price} ج.م`,
+      sendNewOfferBtn: "إرسال عرض جديد",
+      newOfferPlaceholder: "السعر الجديد (ج.م)",
+      declineCounterBtn: "رفض وإلغاء",
+      driverOnTheWay: "السائق في طريقه إليك",
+      driverArrivedTitle: "السائق وصل وفي انتظارك!",
+      driverArrivedDesc: "توجّه إلى نقطة الالتقاء واضغط زر أنا جاي لإبلاغ السائق.",
+      imComingBtn: "أنا جاي!",
+      comingNotifiedMsg: "تم إبلاغ السائق أنك في الطريق ✓",
+      boardedTitle: "رحلة سعيدة! أنت الآن على متن السيارة",
+      completedTitle: "تم إنهاء الرحلة بنجاح",
+      liveMapCarLabel: "سيارة السائق",
+      myPickupPin: "نقطة التقاءك",
+      vehicleGateTitle: "سجّل سيارتك أولاً لنشر الرحلات",
+      vehicleGateDesc: "يمكنك حجز الرحلات كراكب في أي وقت، ولنشر رحلة كسائق أضف بيانات سيارتك لمرة واحدة.",
+    },
+    driverLive: {
+      modeBadge: "وضع السائق • رحلة نشطة",
+      backToExplore: "استكشاف كراكب",
+      shareGpsLabel: "مشاركة موقعي المباشر",
+      pingGpsBtn: "تحديث موقعي الآن",
+      simulateMoveBtn: "تحريك تجريبي على المسار",
+      offersTab: (n: number) => `طلبات وعروض الأسعار (${n})`,
+      passengersTab: (n: number) => `الركاب المؤكدين (${n})`,
+      noOffers: "لا توجد طلبات أو عروض أسعار حالياً.",
+      noPassengers: "لا يوجد ركاب مؤكدون حتى الآن.",
+      offeredFare: "السعر المعروض:",
+      baseFare: "السعر الأساسي:",
+      acceptBtn: "قبول",
+      counterBtn: "عرض سعر",
+      sendCounterBtn: "إرسال",
+      rejectBtn: "رفض",
+      arrivedBtn: "وصلت",
+      pickedUpBtn: "ركب",
+      passengerComingBadge: "الراكب: أنا جاي!",
+      startHeadingBtn: "بدء التحرك لنقطة الالتقاء",
+      startTripBtn: "بدء الرحلة",
+      completeTripBtn: "إنهاء الرحلة",
+      myCarPin: "موقعي الحالي",
+    },
   },
   en: {
     brand: {
@@ -974,6 +1052,60 @@ export const translations = {
       colPrice: "Price",
       colStatus: "Status",
       deleteBtn: "Delete",
+    },
+    liveTrip: {
+      loading: "Loading live trip status...",
+      offerFareTitle: "Offer Your Fare per Seat (inDrive)",
+      offerFareHint: "Custom fare offers require driver approval; base fare books instantly if enabled.",
+      pickupNotePlaceholder: "Pickup landmark along route (optional)",
+      useMyGpsBtn: "Use GPS",
+      activeTripBanner: "You have an active trip — Open Live Trip",
+      activeDriverBanner: "Driver Mode: Active Published Ride — Open Live View",
+      waitingTitle: "Waiting for driver approval...",
+      waitingSubtitle: "Your offer has been sent to the driver. Updating automatically every 3s.",
+      yourOfferLabel: "Your offered fare:",
+      cancelRequestBtn: "Cancel Request",
+      counterTitle: "Driver proposed a counter-offer",
+      counterSubtitle: "Accept the driver's price or send a revised offer.",
+      acceptCounterBtn: (price: number) => `Accept ${price} EGP`,
+      sendNewOfferBtn: "Send New Offer",
+      newOfferPlaceholder: "New fare (EGP)",
+      declineCounterBtn: "Decline & Cancel",
+      driverOnTheWay: "Driver is on the way",
+      driverArrivedTitle: "Driver has arrived!",
+      driverArrivedDesc: "Head to your pickup point and tap I'm Coming to alert the driver.",
+      imComingBtn: "I'm Coming!",
+      comingNotifiedMsg: "Driver notified you're coming ✓",
+      boardedTitle: "Have a great trip! You're on board",
+      completedTitle: "Trip Completed",
+      liveMapCarLabel: "Driver Car",
+      myPickupPin: "Your Pickup",
+      vehicleGateTitle: "Register your car first to publish rides",
+      vehicleGateDesc: "You can browse and book rides anytime. Add your vehicle once to unlock publishing.",
+    },
+    driverLive: {
+      modeBadge: "Driver Mode • Active Ride",
+      backToExplore: "Explore as Passenger",
+      shareGpsLabel: "Share Live GPS",
+      pingGpsBtn: "Ping GPS",
+      simulateMoveBtn: "Simulate Next Point",
+      offersTab: (n: number) => `Incoming Offers (${n})`,
+      passengersTab: (n: number) => `Confirmed Passengers (${n})`,
+      noOffers: "No pending offers or requests yet.",
+      noPassengers: "No confirmed passengers yet.",
+      offeredFare: "Offered Fare:",
+      baseFare: "Base Fare:",
+      acceptBtn: "Accept",
+      counterBtn: "Counter-Offer",
+      sendCounterBtn: "Send",
+      rejectBtn: "Reject",
+      arrivedBtn: "I've Arrived",
+      pickedUpBtn: "Picked Up",
+      passengerComingBadge: "Passenger is coming!",
+      startHeadingBtn: "Start Heading to Pickup",
+      startTripBtn: "Start Trip",
+      completeTripBtn: "Complete Trip",
+      myCarPin: "My Car",
     },
   },
 } as const;

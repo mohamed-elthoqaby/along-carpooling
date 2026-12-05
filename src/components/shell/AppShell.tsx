@@ -4,22 +4,15 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  BadgeCheck,
   CalendarCheck,
-  ChevronRight,
-  Globe,
   LogIn,
   LogOut,
   MapPin,
-  Menu,
   MessageCircle,
   Plus,
   Shield,
-  ShieldCheck,
-  Star,
   User,
   UserPlus,
-  X,
 } from "lucide-react";
 import { AlongLogo } from "@/components/ui/AlongLogo";
 import { translateRole } from "@/lib/i18n";
@@ -39,14 +32,12 @@ export interface ShellUser {
 
 interface ShellContextValue {
   user: ShellUser | null;
-  openDrawer: () => void;
-  closeDrawer: () => void;
+  logout: () => Promise<void>;
 }
 
 const ShellContext = createContext<ShellContextValue>({
   user: null,
-  openDrawer: () => {},
-  closeDrawer: () => {},
+  logout: async () => {},
 });
 
 export function useAppShell() {
@@ -56,10 +47,9 @@ export function useAppShell() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { lang, isRTL, t, toggleDirection } = useDirection();
+  const { lang, t, toggleDirection } = useDirection();
 
   const [user, setUser] = useState<ShellUser | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const isMapHome = pathname === "/";
   const hideMobileDock = pathname === "/login" || pathname === "/register";
@@ -84,14 +74,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, [pathname]);
 
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [pathname]);
-
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
-    setDrawerOpen(false);
     window.dispatchEvent(new Event("along:auth-changed"));
     router.push("/login");
     router.refresh();
@@ -113,8 +98,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <ShellContext.Provider
       value={{
         user,
-        openDrawer: () => setDrawerOpen(true),
-        closeDrawer: () => setDrawerOpen(false),
+        logout: handleLogout,
       }}
     >
       <div className="flex h-[100dvh] w-screen overflow-hidden bg-[#F7F9FC] text-[#050412]">
@@ -270,14 +254,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Compact Mobile Header on secondary routes */}
           {!isMapHome && (
             <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#DCE3EE] bg-white px-4 lg:hidden">
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(true)}
-                aria-label={t.nav.openMenu}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F9FC] text-[#050412]"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
               <Link href="/">
                 <AlongLogo size={28} showWordmark />
               </Link>
@@ -378,9 +354,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <MessageCircle className="h-5 w-5" />
             </Link>
 
-            {/* 5. Profile */}
+            {/* 5. Profile (routes guests cleanly to /login) */}
             <Link
-              href="/profile"
+              href={user ? "/profile" : "/login"}
               aria-label={t.nav.profile}
               title={t.nav.profile}
               className={`flex items-center justify-center rounded-full px-3.5 py-2 transition-all active:scale-95 ${
@@ -392,196 +368,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <User className="h-5 w-5" />
             </Link>
           </nav>
-        </div>
-      )}
-
-      {/* MOBILE & TABLET SLIDE-OUT NAVIGATION DRAWER (inDrive-style in Along colors) */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          {/* Backdrop */}
-          <div
-            onClick={() => setDrawerOpen(false)}
-            className="fixed inset-0 bg-[rgba(5,4,18,0.45)] transition-opacity"
-          />
-
-          {/* Drawer Panel anchored to start-0 */}
-          <aside className="relative z-10 flex h-full w-[82%] max-w-[320px] flex-col bg-white shadow-[0_8px_32px_rgba(5,4,18,0.2)]">
-            {/* Drawer Header */}
-            <div className="border-b border-[#DCE3EE] p-5">
-              <div className="flex items-center justify-between">
-                <AlongLogo size={30} showWordmark />
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(false)}
-                  aria-label={t.nav.closeMenu}
-                  className="rounded-full p-1.5 text-[#5E6878] hover:bg-[#E9EEF5]"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              {user && (
-                <Link
-                  href="/profile"
-                  className="mt-5 flex items-center justify-between rounded-[14px] bg-[#F7F9FC] p-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#050412] text-sm font-bold text-white">
-                      {initials}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1">
-                        <span className="text-sm font-bold text-[#050412]">
-                          {user.name}
-                        </span>
-                        {user.kycStatus === "VERIFIED" && (
-                          <BadgeCheck className="h-4 w-4 text-[#1E90FF]" />
-                        )}
-                      </div>
-                      <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[#5E6878]">
-                        <span className="rounded bg-[#EBF5FF] px-1.5 py-0.5 text-[10px] font-bold text-[#1E90FF]">
-                          {translateRole(user.role, lang)}
-                        </span>
-                        <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />
-                        <span className="font-semibold text-[#050412]">
-                          {user.stats?.averageRating
-                            ? user.stats.averageRating.toFixed(1)
-                            : "5.0"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <ChevronRight
-                    className={`h-4 w-4 text-[#5E6878] ${
-                      isRTL ? "rotate-180" : ""
-                    }`}
-                  />
-                </Link>
-              )}
-            </div>
-
-            {/* Vertical Menu List */}
-            <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-              <Link
-                href="/"
-                className={`flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold ${
-                  isActive("/")
-                    ? "bg-[#EBF5FF] text-[#1E90FF]"
-                    : "text-[#050412] hover:bg-[#F7F9FC]"
-                }`}
-              >
-                <MapPin className="h-5 w-5 text-[#1E90FF]" />
-                {t.nav.explore}
-              </Link>
-
-              <Link
-                href="/rides"
-                className={`flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold ${
-                  isActive("/rides") || isActive("/dashboard")
-                    ? "bg-[#EBF5FF] text-[#1E90FF]"
-                    : "text-[#050412] hover:bg-[#F7F9FC]"
-                }`}
-              >
-                <CalendarCheck className="h-5 w-5 text-[#5E6878]" />
-                {t.nav.yourRides}
-              </Link>
-
-              <Link
-                href="/chat"
-                className={`flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold ${
-                  isActive("/chat")
-                    ? "bg-[#EBF5FF] text-[#1E90FF]"
-                    : "text-[#050412] hover:bg-[#F7F9FC]"
-                }`}
-              >
-                <MessageCircle className="h-5 w-5 text-[#5E6878]" />
-                {t.nav.chat}
-              </Link>
-
-              <Link
-                href="/profile"
-                className={`flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold ${
-                  isActive("/profile")
-                    ? "bg-[#EBF5FF] text-[#1E90FF]"
-                    : "text-[#050412] hover:bg-[#F7F9FC]"
-                }`}
-              >
-                <User className="h-5 w-5 text-[#5E6878]" />
-                {t.nav.profile}
-              </Link>
-
-              <Link
-                href="/profile#verification"
-                className="flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold text-[#050412] hover:bg-[#F7F9FC]"
-              >
-                <ShieldCheck className="h-5 w-5 text-[#5E6878]" />
-                {t.nav.verificationSafety}
-              </Link>
-
-              <button
-                type="button"
-                onClick={toggleDirection}
-                className="flex w-full items-center justify-between rounded-[12px] px-3.5 py-3 text-sm font-semibold text-[#050412] hover:bg-[#F7F9FC]"
-              >
-                <span className="flex items-center gap-3">
-                  <Globe className="h-5 w-5 text-[#5E6878]" />
-                  {t.nav.langLabel}
-                </span>
-                <span className="rounded-full bg-[#E9EEF5] px-2.5 py-0.5 text-xs font-bold text-[#1E90FF]">
-                  {t.nav.drawerLangBadge}
-                </span>
-              </button>
-
-              {user?.role === "ADMIN" && (
-                <Link
-                  href="/admin"
-                  className="flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold text-[#050412] hover:bg-[#F7F9FC]"
-                >
-                  <Shield className="h-5 w-5 text-[#1E90FF]" />
-                  {t.nav.admin}
-                </Link>
-              )}
-
-              {user ? (
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="flex w-full items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold text-[#DC2626] hover:bg-[#FEE2E2]"
-                >
-                  <LogOut className="h-5 w-5" />
-                  {t.nav.logout}
-                </button>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    className="flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold text-[#050412] hover:bg-[#F7F9FC]"
-                  >
-                    <LogIn className="h-5 w-5 text-[#1E90FF]" />
-                    {t.nav.signIn}
-                  </Link>
-                  <Link
-                    href="/register"
-                    className="flex items-center gap-3 rounded-[12px] px-3.5 py-3 text-sm font-semibold text-[#050412] hover:bg-[#F7F9FC]"
-                  >
-                    <UserPlus className="h-5 w-5 text-[#1E90FF]" />
-                    {t.nav.register}
-                  </Link>
-                </>
-              )}
-            </nav>
-
-            {/* Bottom Sticky Full-Width CTA (Along Blue) */}
-            <div className="border-t border-[#DCE3EE] p-4">
-              <Link
-                href="/publish"
-                className="along-btn-primary flex h-12 w-full items-center justify-center gap-2 text-[15px] shadow-[0_6px_20px_rgba(30,144,255,0.28)]"
-              >
-                <Plus className="h-5 w-5" strokeWidth={2.5} />
-                {t.nav.driverModePublish}
-              </Link>
-            </div>
-          </aside>
         </div>
       )}
     </ShellContext.Provider>

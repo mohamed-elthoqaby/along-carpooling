@@ -14,7 +14,6 @@ import {
   Clock,
   LocateFixed,
   MapPin,
-  Menu,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
@@ -70,7 +69,7 @@ function getSnapOffsetPx(snap: SheetSnap, viewportH: number): number {
 }
 
 export function MapHomeWorkspace() {
-  const { user, openDrawer } = useAppShell();
+  const { user } = useAppShell();
   const { lang, t, toggleDirection } = useDirection();
 
   // Map & H3 Search State
@@ -624,18 +623,28 @@ export function MapHomeWorkspace() {
           borderless
         />
 
-        {/* Unified Non-Overlapping Top Map Bar (Google Maps / inDrive Style) */}
+        {/* Unified Non-Overlapping Top Map Bar (Clean Floating Pills) */}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2">
-          {/* Start: Mobile Menu Button (☰) */}
-          <div className="flex shrink-0 items-center">
-            <button
-              type="button"
-              onClick={openDrawer}
-              aria-label={t.nav.openMenu}
-              className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#050412] shadow-md transition active:scale-95 lg:hidden"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
+          {/* Start: Sign In pill when logged out (or spacer on mobile to keep Pickup centered) */}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {!user ? (
+              <>
+                <Link
+                  href="/login"
+                  className="pointer-events-auto rounded-full border border-[#DCE3EE] bg-white/95 px-3 py-2 text-xs font-bold text-[#050412] shadow-md backdrop-blur transition hover:bg-white"
+                >
+                  {t.nav.signIn}
+                </Link>
+                <Link
+                  href="/register"
+                  className="pointer-events-auto hidden rounded-full bg-[#1E90FF] px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(30,144,255,0.35)] transition hover:bg-[#1574D6] sm:inline-flex"
+                >
+                  {t.nav.register}
+                </Link>
+              </>
+            ) : (
+              <div className="w-10 lg:hidden" aria-hidden="true" />
+            )}
           </div>
 
           {/* Center: Pickup Point Pill (flex-1 + truncate so it NEVER collides) */}
@@ -652,8 +661,8 @@ export function MapHomeWorkspace() {
             </button>
           </div>
 
-          {/* End: Language Toggle + Compact Auth Actions */}
-          <div className="flex shrink-0 items-center gap-1.5">
+          {/* End: Floating EN/AR Language Toggle (mobile/tablet) */}
+          <div className="flex shrink-0 items-center">
             <button
               type="button"
               onClick={toggleDirection}
@@ -662,22 +671,6 @@ export function MapHomeWorkspace() {
             >
               {t.nav.toggleBadge}
             </button>
-            {!user && (
-              <>
-                <Link
-                  href="/login"
-                  className="pointer-events-auto rounded-full border border-[#DCE3EE] bg-white/95 px-3 py-2 text-xs font-bold text-[#050412] shadow-md backdrop-blur transition hover:bg-white"
-                >
-                  {t.nav.signIn}
-                </Link>
-                <Link
-                  href="/register"
-                  className="pointer-events-auto hidden rounded-full bg-[#1E90FF] px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(30,144,255,0.35)] transition hover:bg-[#1574D6] sm:inline-flex"
-                >
-                  {t.nav.register}
-                </Link>
-              </>
-            )}
           </div>
         </div>
 

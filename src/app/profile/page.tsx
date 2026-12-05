@@ -1,15 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import {
   BadgeCheck,
   CarFront,
   CheckCircle2,
+  ChevronRight,
+  LogOut,
+  Shield,
   ShieldCheck,
   Sparkles,
   Star,
 } from "lucide-react";
+import { useAppShell } from "@/components/shell/AppShell";
 import { useDirection } from "@/components/shell/DirectionContext";
 import {
   formatLocalizedOverview,
@@ -58,7 +63,8 @@ interface UserFullProfile {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { lang, t } = useDirection();
+  const { logout } = useAppShell();
+  const { lang, isRTL, t } = useDirection();
 
   const [user, setUser] = useState<UserFullProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -201,7 +207,41 @@ export default function ProfilePage() {
             )}
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={logout}
+          className="inline-flex items-center gap-2 rounded-[12px] border border-[#DC2626] bg-white px-4 py-2.5 text-xs font-bold text-[#DC2626] transition hover:bg-[#FEE2E2]"
+        >
+          <LogOut className="h-4 w-4" />
+          {t.nav.logout}
+        </button>
       </div>
+
+      {/* Admin Console Quick-Access Card (1-tap on mobile for ADMIN accounts) */}
+      {user.role === "ADMIN" && (
+        <Link
+          href="/admin"
+          className="along-card flex items-center justify-between gap-4 border-[#1E90FF]/35 bg-[#EBF5FF]/60 p-5 transition hover:border-[#1E90FF]"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1E90FF] text-white">
+              <Shield className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-base font-bold text-[#050412]">
+                {t.nav.admin}
+              </p>
+              <p className="text-xs text-[#5E6878]">{t.admin.subtitle}</p>
+            </div>
+          </div>
+          <ChevronRight
+            className={`h-5 w-5 shrink-0 text-[#1E90FF] ${
+              isRTL ? "rotate-180" : ""
+            }`}
+          />
+        </Link>
+      )}
 
       {/* 3-Column Stats Card */}
       <div className="grid grid-cols-3 gap-3 sm:gap-4">

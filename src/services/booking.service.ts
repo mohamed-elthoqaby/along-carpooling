@@ -496,23 +496,27 @@ export async function updateBookingPickupStage(
 }
 
 export async function cancelBooking(
-  passengerId: string,
+  actorId: string,
   bookingId: string,
   db: PrismaClient = prisma
 ) {
   return db.$transaction(async (tx) => {
     const booking = await tx.booking.findUnique({
       where: { id: bookingId },
+      include: { ride: { select: { driverId: true } } },
     });
 
     if (!booking) {
       throw new ServiceError("Booking not found", 404);
     }
-    if (booking.passengerId !== passengerId) {
+    const isPassenger = booking.passengerId === actorId;
+    const isDriver = booking.ride?.driverId === actorId;
+    if (!isPassenger && !isDriver) {
       throw new ServiceError("Unauthorized to cancel this booking", 403);
     }
     if (
       booking.status !== BookingStatus.PENDING &&
+      booking.status !== BookingStatus.COUNTER_OFFERED &&
       booking.status !== BookingStatus.CONFIRMED
     ) {
       throw new ServiceError("Booking cannot be cancelled", 400);

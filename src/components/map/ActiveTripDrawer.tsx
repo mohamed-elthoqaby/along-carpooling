@@ -105,6 +105,7 @@ export function ActiveTripDrawer({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   const [reofferInput, setReofferInput] = useState("");
   const [rating, setRating] = useState(5);
@@ -269,8 +270,11 @@ export function ActiveTripDrawer({
 
   const isTripCompleted =
     booking.ride.status === "COMPLETED" || booking.pickupStage === "COMPLETED";
+  const isRideCancelledByDriver = booking.ride.status === "CANCELLED";
   const isTerminal =
-    booking.status === "CANCELLED" || booking.status === "REJECTED";
+    booking.status === "CANCELLED" ||
+    booking.status === "REJECTED" ||
+    isRideCancelledByDriver;
   const agreedSeatPrice =
     booking.agreedPrice ?? booking.offeredPrice ?? booking.ride.price;
 
@@ -356,7 +360,7 @@ export function ActiveTripDrawer({
         )}
 
         {/* STATE 1: PENDING (Animated #1E90FF Radar Pulse + Car Icon) */}
-        {booking.status === "PENDING" && !isTripCompleted && (
+        {booking.status === "PENDING" && !isTripCompleted && !isRideCancelledByDriver && (
           <div className="space-y-4 rounded-[16px] border border-[#DCE3EE] bg-white p-5 text-center shadow-sm">
             <div className="relative mx-auto flex h-20 w-20 items-center justify-center">
               <span className="absolute inset-0 animate-ping rounded-full bg-[#1E90FF]/25" />
@@ -397,7 +401,7 @@ export function ActiveTripDrawer({
         )}
 
         {/* STATE 2: COUNTER_OFFERED (inDrive Negotiation) */}
-        {booking.status === "COUNTER_OFFERED" && !isTripCompleted && (
+        {booking.status === "COUNTER_OFFERED" && !isTripCompleted && !isRideCancelledByDriver && (
           <div className="space-y-3.5 rounded-[16px] border-2 border-[#1E90FF] bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -456,7 +460,7 @@ export function ActiveTripDrawer({
         )}
 
         {/* STATE 3: CONFIRMED LIVE TRIP */}
-        {booking.status === "CONFIRMED" && !isTripCompleted && (
+        {booking.status === "CONFIRMED" && !isTripCompleted && !isRideCancelledByDriver && (
           <div className="space-y-3">
             {booking.pickupStage === "ARRIVED" ? (
               <div className="space-y-3 rounded-[16px] border-2 border-[#1E90FF] bg-[#EBF5FF] p-4">
@@ -558,6 +562,47 @@ export function ActiveTripDrawer({
                 </Link>
               </div>
             </div>
+
+            {/* Passenger Cancel Confirmed Trip */}
+            {!confirmCancel ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmCancel(true)}
+                className="w-full rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] py-2.5 text-xs font-bold text-[#DC2626] transition hover:bg-[#FEE2E2] disabled:opacity-50"
+              >
+                {lang === "ar" ? "إلغاء الرحلة" : "Cancel Trip"}
+              </button>
+            ) : (
+              <div className="space-y-2 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] p-3 text-center">
+                <p className="text-xs font-bold text-[#991B1B]">
+                  {lang === "ar"
+                    ? "هل أنت متأكد من إلغاء حجزك في هذه الرحلة؟"
+                    : "Are you sure you want to cancel your trip?"}
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      await handleCancelBooking();
+                      setConfirmCancel(false);
+                    }}
+                    className="flex-1 rounded-[10px] bg-[#DC2626] py-2 text-xs font-bold text-white hover:bg-[#B91C1C] disabled:opacity-50"
+                  >
+                    {lang === "ar" ? "تأكيد الإلغاء" : "Confirm Cancel"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setConfirmCancel(false)}
+                    className="flex-1 rounded-[10px] border border-[#DCE3EE] bg-white py-2 text-xs font-bold text-[#050412] hover:bg-[#E9EEF5]"
+                  >
+                    {lang === "ar" ? "تراجع" : "Keep Trip"}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -670,7 +715,11 @@ export function ActiveTripDrawer({
           <div className="space-y-3 rounded-[16px] border border-[#DCE3EE] bg-white p-5 text-center">
             <XCircle className="mx-auto h-9 w-9 text-[#DC2626]" />
             <h3 className="text-sm font-extrabold text-[#050412]">
-              {translateBookingStatus(booking.status, lang)}
+              {isRideCancelledByDriver
+                ? lang === "ar"
+                  ? "تم إلغاء الرحلة من قِبل السائق"
+                  : "Trip cancelled by driver"
+                : translateBookingStatus(booking.status, lang)}
             </h3>
             <button
               type="button"

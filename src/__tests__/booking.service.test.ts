@@ -449,4 +449,48 @@ describe("Booking & Standby Engine (src/services/booking.service.ts)", () => {
     await updateBookingPickupStage("driver-1", "b-1", "BOARDED", makeDb());
     expect(stage).toBe("BOARDED");
   });
+
+  it("allows either driver or passenger to cancel a confirmed booking and release seats", async () => {
+    const rideUpdate = vi.fn(async () => ({ availableSeats: 3 }));
+    const db = {
+      $transaction: vi.fn(async (cb) =>
+        cb({
+          booking: {
+            findUnique: vi.fn(async () => ({
+              id: "b-1",
+              rideId: "ride-1",
+              passengerId: "passenger-1",
+              seatsRequested: 1,
+              status: BookingStatus.CONFIRMED,
+              ride: { driverId: "driver-1" },
+            })),
+            update: vi.fn(async ({ data }) => ({ id: "b-1", ...data })),
+          },
+          ride: {
+            findUnique: vi.fn(async () => ({
+              id: "ride-1",
+              driverId: "driver-1",
+              availableSeats: 2,
+              price: 95,
+              status: RideStatus.OPEN,
+              instantBooking: false,
+              maxLuggageUnits: 6,
+            })),
+            update: rideUpdate,
+          },
+          standbyRequest: {
+            findFirst: vi.fn(async () => null),
+          },
+        })
+      ),
+    } as unknown as PrismaClient;
+
+    const result = await cancelBooking("driver-1", "b-1", db);
+    expect(result.booking.status).toBe(BookingStatus.CANCELLED);
+    expect(result.booking.paymentStatus).toBe(PaymentStatus.REFUNDED);
+    expect(rideUpdate).toHaveBeenCalledWith({
+      where: { id: "ride-1" },
+      data: { availableSeats: { increment: 1 } },
+    });
+  });
 });

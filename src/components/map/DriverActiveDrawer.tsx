@@ -115,6 +115,10 @@ export function DriverActiveDrawer({
   const [activeTab, setActiveTab] = useState<"offers" | "passengers">("offers");
   const [counterInputs, setCounterInputs] = useState<Record<string, string>>({});
   const [openCounterId, setOpenCounterId] = useState<string | null>(null);
+  const [confirmCancelRide, setConfirmCancelRide] = useState(false);
+  const [confirmCancelPaxId, setConfirmCancelPaxId] = useState<string | null>(
+    null
+  );
   const [simStep, setSimStep] = useState(0);
   const lastGpsPushRef = useRef<number>(0);
 
@@ -357,6 +361,49 @@ export function DriverActiveDrawer({
         const data = await res.json();
         setError(translateApiError(data.error || "Failed to complete ride", lang));
       } else {
+        await loadDriverLive();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleCancelRide() {
+    if (!ride) return;
+    setBusyId("cancel-ride");
+    setError("");
+    try {
+      const res = await fetch(`/api/rides/${ride.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "CANCELLED" }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        setError(translateApiError(data.error || "Failed to cancel ride", lang));
+      } else {
+        setConfirmCancelRide(false);
+        await loadDriverLive();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleCancelPassengerBooking(bookingId: string) {
+    setBusyId(bookingId);
+    setError("");
+    try {
+      const res = await fetch(`/api/bookings/${bookingId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "CANCELLED" }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        setError(translateApiError(data.error || "Failed to cancel booking", lang));
+      } else {
+        setConfirmCancelPaxId(null);
         await loadDriverLive();
       }
     } finally {
@@ -748,30 +795,66 @@ export function DriverActiveDrawer({
 
                   {ride.status === "OPEN" && (
                     <div
-                      className="flex gap-2"
+                      className="space-y-2"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {(p.pickupStage === "WAITING" ||
-                        p.pickupStage === "EN_ROUTE") && (
-                        <button
-                          type="button"
-                          disabled={busyId === p.id}
-                          onClick={() => handlePickupStage(p.id, "ARRIVED")}
-                          className="along-btn-primary flex-1 py-2 text-xs disabled:opacity-50"
-                        >
-                          {t.driverLive.arrivedBtn}
-                        </button>
-                      )}
-                      {(p.pickupStage === "ARRIVED" ||
-                        p.pickupStage === "PASSENGER_COMING") && (
-                        <button
-                          type="button"
-                          disabled={busyId === p.id}
-                          onClick={() => handlePickupStage(p.id, "BOARDED")}
-                          className="flex-1 rounded-[10px] bg-[#16A34A] py-2 text-xs font-bold text-white hover:bg-[#15803D] disabled:opacity-50"
-                        >
-                          {t.driverLive.pickedUpBtn}
-                        </button>
+                      <div className="flex gap-2">
+                        {(p.pickupStage === "WAITING" ||
+                          p.pickupStage === "EN_ROUTE") && (
+                          <button
+                            type="button"
+                            disabled={busyId === p.id}
+                            onClick={() => handlePickupStage(p.id, "ARRIVED")}
+                            className="along-btn-primary flex-1 py-2 text-xs disabled:opacity-50"
+                          >
+                            {t.driverLive.arrivedBtn}
+                          </button>
+                        )}
+                        {(p.pickupStage === "ARRIVED" ||
+                          p.pickupStage === "PASSENGER_COMING") && (
+                          <button
+                            type="button"
+                            disabled={busyId === p.id}
+                            onClick={() => handlePickupStage(p.id, "BOARDED")}
+                            className="flex-1 rounded-[10px] bg-[#16A34A] py-2 text-xs font-bold text-white hover:bg-[#15803D] disabled:opacity-50"
+                          >
+                            {t.driverLive.pickedUpBtn}
+                          </button>
+                        )}
+                        {confirmCancelPaxId !== p.id && (
+                          <button
+                            type="button"
+                            disabled={busyId === p.id}
+                            onClick={() => setConfirmCancelPaxId(p.id)}
+                            className="rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-bold text-[#DC2626] hover:bg-[#FEE2E2] disabled:opacity-50"
+                          >
+                            {lang === "ar" ? "إلغاء" : "Cancel"}
+                          </button>
+                        )}
+                      </div>
+                      {confirmCancelPaxId === p.id && (
+                        <div className="flex items-center gap-2 rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] p-2">
+                          <span className="flex-1 text-[11px] font-bold text-[#991B1B]">
+                            {lang === "ar"
+                              ? "إلغاء حجز هذا الراكب؟"
+                              : "Cancel this passenger's booking?"}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={busyId === p.id}
+                            onClick={() => handleCancelPassengerBooking(p.id)}
+                            className="rounded-[8px] bg-[#DC2626] px-2.5 py-1 text-[11px] font-bold text-white"
+                          >
+                            {lang === "ar" ? "تأكيد" : "Confirm"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmCancelPaxId(null)}
+                            className="rounded-[8px] bg-white px-2.5 py-1 text-[11px] font-bold text-[#050412] ring-1 ring-[#DCE3EE]"
+                          >
+                            {lang === "ar" ? "تراجع" : "Back"}
+                          </button>
+                        </div>
                       )}
                     </div>
                   )}
@@ -782,7 +865,7 @@ export function DriverActiveDrawer({
         )}
 
         {/* Bottom Trip Lifecycle CTAs */}
-        {ride.status === "OPEN" && (
+        {ride.status === "OPEN" ? (
           <div className="flex flex-col gap-2 pt-1">
             {hasWaitingPassengers && (
               <button
@@ -803,6 +886,57 @@ export function DriverActiveDrawer({
             >
               <CheckCircle2 className="h-4 w-4 text-[#22C55E]" />
               {t.driverLive.completeTripBtn}
+            </button>
+
+            {!confirmCancelRide ? (
+              <button
+                type="button"
+                disabled={busyId === "cancel-ride"}
+                onClick={() => setConfirmCancelRide(true)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] py-2.5 text-xs font-bold text-[#DC2626] transition hover:bg-[#FEE2E2] disabled:opacity-50"
+              >
+                <X className="h-4 w-4" />
+                {lang === "ar" ? "إلغاء الرحلة بالكامل" : "Cancel Entire Trip"}
+              </button>
+            ) : (
+              <div className="space-y-2 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] p-3 text-center">
+                <p className="text-xs font-bold text-[#991B1B]">
+                  {lang === "ar"
+                    ? "هل أنت متأكد من إلغاء هذه الرحلة لجميع الركاب؟"
+                    : "Are you sure you want to cancel this trip for all passengers?"}
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId === "cancel-ride"}
+                    onClick={handleCancelRide}
+                    className="flex-1 rounded-[10px] bg-[#DC2626] py-2 text-xs font-bold text-white hover:bg-[#B91C1C] disabled:opacity-50"
+                  >
+                    {lang === "ar" ? "تأكيد الإلغاء" : "Confirm Cancel"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === "cancel-ride"}
+                    onClick={() => setConfirmCancelRide(false)}
+                    className="flex-1 rounded-[10px] border border-[#DCE3EE] bg-white py-2 text-xs font-bold text-[#050412] hover:bg-[#E9EEF5]"
+                  >
+                    {lang === "ar" ? "تراجع" : "Keep Trip"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-2 rounded-[14px] border border-[#DCE3EE] bg-[#F8FAFC] p-4 text-center">
+            <p className="text-xs font-extrabold text-[#050412]">
+              {translateRideStatus(ride.status, lang)}
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="along-btn-primary w-full py-2 text-xs"
+            >
+              {t.driverLive.backToExplore}
             </button>
           </div>
         )}

@@ -80,9 +80,11 @@ export function PublishRideDrawer({
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const tomorrow = new Date(Date.now() + 2 * 60 * 60 * 1000);
-    tomorrow.setMinutes(0, 0, 0);
-    setDepartureTime(tomorrow.toISOString().slice(0, 16));
+    const future = new Date(Date.now() + 2 * 60 * 60 * 1000);
+    future.setMinutes(0, 0, 0);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const localStr = `${future.getFullYear()}-${pad(future.getMonth() + 1)}-${pad(future.getDate())}T${pad(future.getHours())}:${pad(future.getMinutes())}`;
+    setDepartureTime(localStr);
   }, []);
 
   useEffect(() => {

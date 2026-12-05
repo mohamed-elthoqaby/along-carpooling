@@ -85,6 +85,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
+  function handleWorkspaceNav(
+    e: React.MouseEvent<HTMLAnchorElement>,
+    mode: "explore" | "rides" | "publish"
+  ) {
+    if (pathname === "/") {
+      e.preventDefault();
+      window.dispatchEvent(
+        new CustomEvent("along:workspace-mode", { detail: { mode } })
+      );
+    }
+  }
+
   const initials = user?.name
     ? user.name
         .split(" ")
@@ -120,6 +132,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <Link
               href="/"
+              onClick={(e) => handleWorkspaceNav(e, "explore")}
               title={t.nav.explore}
               className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
                 isActive("/")
@@ -131,7 +144,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
 
             <Link
-              href="/rides"
+              href="/?mode=rides"
+              onClick={(e) => handleWorkspaceNav(e, "rides")}
               title={t.nav.yourRides}
               className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
                 isActive("/rides") || isActive("/dashboard")
@@ -143,7 +157,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
 
             <Link
-              href="/publish"
+              href="/?mode=publish"
+              onClick={(e) => handleWorkspaceNav(e, "publish")}
               title={t.nav.publish}
               className="my-1 flex h-12 w-12 items-center justify-center rounded-full bg-[#1E90FF] text-white shadow-[0_6px_20px_rgba(30,144,255,0.3)] transition hover:bg-[#1574D6] active:scale-95"
             >
@@ -303,6 +318,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* 1. Explore / Map */}
             <Link
               href="/"
+              onClick={(e) => handleWorkspaceNav(e, "explore")}
               aria-label={t.nav.explore}
               title={t.nav.explore}
               className={`flex items-center justify-center rounded-full px-3.5 py-2 transition-all active:scale-95 ${
@@ -316,7 +332,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* 2. Your Rides */}
             <Link
-              href="/rides"
+              href="/?mode=rides"
+              onClick={(e) => handleWorkspaceNav(e, "rides")}
               aria-label={t.nav.yourRides}
               title={t.nav.yourRides}
               className={`flex items-center justify-center rounded-full px-3.5 py-2 transition-all active:scale-95 ${
@@ -330,7 +347,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* 3. Publish (+) — Center Circular Brand Action */}
             <Link
-              href="/publish"
+              href="/?mode=publish"
+              onClick={(e) => handleWorkspaceNav(e, "publish")}
               aria-label={t.nav.publish}
               title={t.nav.publish}
               className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1E90FF] text-white shadow-[0_6px_16px_rgba(30,144,255,0.38)] transition-all hover:bg-[#1574D6] active:scale-95 ${

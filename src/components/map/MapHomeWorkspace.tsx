@@ -31,6 +31,12 @@ import {
   ActiveTripDrawer,
   LiveBookingData,
 } from "@/components/map/ActiveTripDrawer";
+import {
+  DriverActiveDrawer,
+  DriverLivePayload,
+} from "@/components/map/DriverActiveDrawer";
+import { PublishRideDrawer } from "@/components/map/PublishRideDrawer";
+import { MyRidesDrawer } from "@/components/map/MyRidesDrawer";
 import { useAppShell } from "@/components/shell/AppShell";
 import { useDirection } from "@/components/shell/DirectionContext";
 import {
@@ -106,10 +112,25 @@ export function MapHomeWorkspace() {
 
   const [rides, setRides] = useState<NearbyRide[]>([]);
   const [savedSearches, setSavedSearches] = useState<SavedRoute[]>([]);
+  const [workspaceMode, setWorkspaceMode] = useState<
+    "explore" | "ride" | "publish" | "driver" | "trip" | "rides"
+  >("explore");
   const [selectedRideId, setSelectedRideId] = useState<string | null>(null);
   const [activeBookingId, setActiveBookingId] = useState<string | null>(null);
+  const [activeDriverRideId, setActiveDriverRideId] = useState<string | null>(
+    null
+  );
   const [activeLiveBooking, setActiveLiveBooking] =
     useState<LiveBookingData | null>(null);
+  const [driverLiveData, setDriverLiveData] =
+    useState<DriverLivePayload | null>(null);
+  const [publishOriginLat, setPublishOriginLat] = useState(30.5877);
+  const [publishOriginLng, setPublishOriginLng] = useState(31.502);
+  const [publishDestLat, setPublishDestLat] = useState(30.0626);
+  const [publishDestLng, setPublishDestLng] = useState(31.2469);
+  const [publishPickMode, setPublishPickMode] = useState<"origin" | "dest">(
+    "origin"
+  );
   const dismissedActiveRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [activeBooking, setActiveBooking] = useState<{
@@ -206,34 +227,116 @@ export function MapHomeWorkspace() {
     [originQuery, destQuery, useSpatialFilter, lat, lng, ringSize, date, filters]
   );
 
-  const openBookingInDrawer = useCallback((bookingId: string) => {
-    dismissedActiveRef.current = false;
-    setSelectedRideId(null);
-    setActiveBookingId(bookingId);
-    setSheetSnap("half");
+  const syncUrl = useCallback((url: string) => {
     if (typeof window !== "undefined") {
-      const nextUrl = `/?bookingId=${encodeURIComponent(bookingId)}`;
-      window.history.replaceState(null, "", nextUrl);
+      window.history.replaceState(null, "", url);
     }
   }, []);
 
-  const closeBookingDrawer = useCallback((clearActiveBookingState = false) => {
+  const openExplore = useCallback(() => {
+    setWorkspaceMode("explore");
+    setSelectedRideId(null);
     setActiveBookingId(null);
     setActiveLiveBooking(null);
-    if (clearActiveBookingState) {
-      setActiveBooking(null);
-    }
-    if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", "/");
-    }
-  }, []);
+    setActiveDriverRideId(null);
+    setDriverLiveData(null);
+    syncUrl("/");
+  }, [syncUrl]);
+
+  const openRideInDrawer = useCallback(
+    (rideId: string) => {
+      setWorkspaceMode("ride");
+      setSelectedRideId(rideId);
+      setActiveBookingId(null);
+      setActiveLiveBooking(null);
+      setActiveDriverRideId(null);
+      setDriverLiveData(null);
+      setSheetSnap("half");
+      syncUrl(`/?rideId=${encodeURIComponent(rideId)}`);
+    },
+    [syncUrl]
+  );
+
+  const openPublishInDrawer = useCallback(() => {
+    setWorkspaceMode("publish");
+    setSelectedRideId(null);
+    setActiveBookingId(null);
+    setActiveLiveBooking(null);
+    setActiveDriverRideId(null);
+    setDriverLiveData(null);
+    setSheetSnap("half");
+    syncUrl("/?mode=publish");
+  }, [syncUrl]);
+
+  const openMyRidesInDrawer = useCallback(() => {
+    setWorkspaceMode("rides");
+    setSelectedRideId(null);
+    setActiveBookingId(null);
+    setActiveLiveBooking(null);
+    setActiveDriverRideId(null);
+    setDriverLiveData(null);
+    setSheetSnap("half");
+    syncUrl("/?mode=rides");
+  }, [syncUrl]);
+
+  const openDriverInDrawer = useCallback(
+    (rideId: string) => {
+      dismissedActiveRef.current = false;
+      setWorkspaceMode("driver");
+      setActiveDriverRideId(rideId);
+      setSelectedRideId(null);
+      setActiveBookingId(null);
+      setActiveLiveBooking(null);
+      setSheetSnap("half");
+      syncUrl(`/?driverRideId=${encodeURIComponent(rideId)}`);
+    },
+    [syncUrl]
+  );
+
+  const openBookingInDrawer = useCallback(
+    (bookingId: string) => {
+      dismissedActiveRef.current = false;
+      setWorkspaceMode("trip");
+      setSelectedRideId(null);
+      setActiveDriverRideId(null);
+      setDriverLiveData(null);
+      setActiveBookingId(bookingId);
+      setSheetSnap("half");
+      syncUrl(`/?bookingId=${encodeURIComponent(bookingId)}`);
+    },
+    [syncUrl]
+  );
+
+  const closeBookingDrawer = useCallback(
+    (clearActiveBookingState = false) => {
+      setWorkspaceMode("explore");
+      setActiveBookingId(null);
+      setActiveLiveBooking(null);
+      if (clearActiveBookingState) {
+        setActiveBooking(null);
+      }
+      syncUrl("/");
+    },
+    [syncUrl]
+  );
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
+      const urlDriverRideId = params.get("driverRideId");
       const urlBookingId = params.get("bookingId");
-      if (urlBookingId) {
+      const urlRideId = params.get("rideId");
+      const urlMode = params.get("mode");
+      if (urlDriverRideId) {
+        openDriverInDrawer(urlDriverRideId);
+      } else if (urlBookingId) {
         openBookingInDrawer(urlBookingId);
+      } else if (urlRideId) {
+        openRideInDrawer(urlRideId);
+      } else if (urlMode === "publish") {
+        openPublishInDrawer();
+      } else if (urlMode === "rides") {
+        openMyRidesInDrawer();
       }
     }
     fetchRides({ spatial: false });
@@ -241,6 +344,20 @@ export function MapHomeWorkspace() {
       .then((r) => (r.ok ? r.json() : { savedSearches: [] }))
       .then((d) => setSavedSearches(d.savedSearches ?? []))
       .catch(() => {});
+
+    const onModeEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ mode?: string }>).detail;
+      if (detail?.mode === "publish") openPublishInDrawer();
+      else if (detail?.mode === "rides") openMyRidesInDrawer();
+      else if (detail?.mode === "explore") {
+        dismissedActiveRef.current = true;
+        openExplore();
+      }
+    };
+    window.addEventListener("along:workspace-mode", onModeEvent);
+    return () => {
+      window.removeEventListener("along:workspace-mode", onModeEvent);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -251,6 +368,15 @@ export function MapHomeWorkspace() {
       return;
     }
     let cancelled = false;
+    const hasExplicitUrlParam =
+      typeof window !== "undefined" &&
+      Boolean(
+        new URLSearchParams(window.location.search).get("bookingId") ||
+          new URLSearchParams(window.location.search).get("driverRideId") ||
+          new URLSearchParams(window.location.search).get("rideId") ||
+          new URLSearchParams(window.location.search).get("mode")
+      );
+
     fetch("/api/bookings/my-bookings")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -265,12 +391,7 @@ export function MapHomeWorkspace() {
             b.ride?.status === "OPEN"
         );
         setActiveBooking(found ?? null);
-        if (
-          found &&
-          !dismissedActiveRef.current &&
-          typeof window !== "undefined" &&
-          !new URLSearchParams(window.location.search).get("bookingId")
-        ) {
+        if (found && !dismissedActiveRef.current && !hasExplicitUrlParam) {
           openBookingInDrawer(found.id);
         }
       })
@@ -297,7 +418,21 @@ export function MapHomeWorkspace() {
 
   const handleMapClick = useCallback(
     (clickLat: number, clickLng: number) => {
+      if (workspaceMode === "publish") {
+        if (publishPickMode === "origin") {
+          setPublishOriginLat(clickLat);
+          setPublishOriginLng(clickLng);
+        } else {
+          setPublishDestLat(clickLat);
+          setPublishDestLng(clickLng);
+        }
+        return;
+      }
+      if (workspaceMode === "driver" || workspaceMode === "trip") {
+        return;
+      }
       setSelectedRideId(null);
+      setWorkspaceMode("explore");
       setIsUserGps(false);
       setLat(clickLat);
       setLng(clickLng);
@@ -313,7 +448,7 @@ export function MapHomeWorkspace() {
         customLng: clickLng,
       });
     },
-    [fetchRides]
+    [fetchRides, workspaceMode, publishPickMode]
   );
 
   function showGpsNotice(message: string) {
@@ -426,13 +561,16 @@ export function MapHomeWorkspace() {
     });
   }
 
-  const selectRide = useCallback((ride: NearbyRide) => {
-    setSelectedRideId(ride.id);
-    setLat(ride.originLat);
-    setLng(ride.originLng);
-    setPickupLabel(ride.originName);
-    setSheetSnap("expanded");
-  }, []);
+  const selectRide = useCallback(
+    (ride: NearbyRide) => {
+      openRideInDrawer(ride.id);
+      setLat(ride.originLat);
+      setLng(ride.originLng);
+      setPickupLabel(ride.originName);
+      setSheetSnap("half");
+    },
+    [openRideInDrawer]
+  );
 
   // 60fps GPU Pointer Drag Handlers (ZERO React setState during drag)
   function onHandlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
@@ -516,7 +654,59 @@ export function MapHomeWorkspace() {
   const mapCenter = useMemo<[number, number]>(() => [lat, lng], [lat, lng]);
 
   const points = useMemo<MapPointItem[]>(() => {
-    if (activeBookingId && activeLiveBooking) {
+    if (workspaceMode === "publish") {
+      return [
+        {
+          id: "pub-origin",
+          lat: publishOriginLat,
+          lng: publishOriginLng,
+          label: lang === "ar" ? "نقطة الانطلاق" : "Origin",
+          kind: "passenger",
+        },
+        {
+          id: "pub-dest",
+          lat: publishDestLat,
+          lng: publishDestLng,
+          label: lang === "ar" ? "الوجهة" : "Destination",
+          kind: "offer",
+        },
+      ];
+    }
+
+    if (workspaceMode === "driver" && driverLiveData) {
+      const { ride, pendingOffers, confirmedPassengers } = driverLiveData;
+      const pts: MapPointItem[] = [
+        {
+          id: "driver-self-car",
+          lat: ride.driverLat ?? ride.originLat,
+          lng: ride.driverLng ?? ride.originLng,
+          label: t.driverLive.myCarPin,
+          kind: "car",
+        },
+      ];
+      for (const offer of pendingOffers) {
+        pts.push({
+          id: `drv-offer-${offer.id}`,
+          lat: offer.pickupLat ?? ride.originLat,
+          lng: offer.pickupLng ?? ride.originLng,
+          label: `${offer.passenger.name} • ${offer.offeredPrice ?? ride.price} ${t.rideCard.perSeat}`,
+          priceLabel: `${offer.passenger.name} • ${offer.offeredPrice ?? ride.price} ${t.rideCard.perSeat}`,
+          kind: "offer",
+        });
+      }
+      for (const p of confirmedPassengers) {
+        pts.push({
+          id: `drv-pax-${p.id}`,
+          lat: p.pickupLat ?? ride.originLat,
+          lng: p.pickupLng ?? ride.originLng,
+          label: `${p.passenger.name} • ${p.agreedPrice ?? ride.price} ${t.rideCard.perSeat}`,
+          kind: "passenger",
+        });
+      }
+      return pts;
+    }
+
+    if (workspaceMode === "trip" && activeBookingId && activeLiveBooking) {
       const livePts: MapPointItem[] = [
         {
           id: "active-trip-pickup",
@@ -564,6 +754,12 @@ export function MapHomeWorkspace() {
       })),
     ];
   }, [
+    workspaceMode,
+    publishOriginLat,
+    publishOriginLng,
+    publishDestLat,
+    publishDestLng,
+    driverLiveData,
     activeBookingId,
     activeLiveBooking,
     lat,
@@ -573,13 +769,31 @@ export function MapHomeWorkspace() {
     selectedRideId,
     selectRide,
     lang,
+    t.driverLive.myCarPin,
+    t.rideCard.perSeat,
     t.liveTrip.myPickupPin,
     t.liveTrip.liveMapCarLabel,
   ]);
 
   const selectedRoute = useMemo<RouteArcItem | null>(
     () =>
-      activeBookingId && activeLiveBooking
+      workspaceMode === "publish"
+        ? {
+            id: "publish-preview",
+            originLat: publishOriginLat,
+            originLng: publishOriginLng,
+            destLat: publishDestLat,
+            destLng: publishDestLng,
+          }
+        : workspaceMode === "driver" && driverLiveData
+        ? {
+            id: driverLiveData.ride.id,
+            originLat: driverLiveData.ride.originLat,
+            originLng: driverLiveData.ride.originLng,
+            destLat: driverLiveData.ride.destLat,
+            destLng: driverLiveData.ride.destLng,
+          }
+        : workspaceMode === "trip" && activeBookingId && activeLiveBooking
         ? {
             id: activeLiveBooking.ride.id,
             originLat: activeLiveBooking.ride.originLat,
@@ -596,7 +810,17 @@ export function MapHomeWorkspace() {
             destLng: selectedRide.destLng,
           }
         : null,
-    [activeBookingId, activeLiveBooking, selectedRide]
+    [
+      workspaceMode,
+      publishOriginLat,
+      publishOriginLng,
+      publishDestLat,
+      publishDestLng,
+      driverLiveData,
+      activeBookingId,
+      activeLiveBooking,
+      selectedRide,
+    ]
   );
 
   const quickRoutes =
@@ -770,7 +994,7 @@ export function MapHomeWorkspace() {
           selectedRoute={selectedRoute}
           onMapClick={handleMapClick}
           routeBottomPadding={
-            activeBookingId &&
+            workspaceMode !== "explore" &&
             typeof window !== "undefined" &&
             window.innerWidth < 1024
               ? 320
@@ -858,22 +1082,27 @@ export function MapHomeWorkspace() {
         {/* Active Live Trip / Driver Ride Sticky Floating Banners */}
         {(activeDriverRide || activeBooking) && (
           <div className="pointer-events-none absolute inset-x-4 top-16 z-20 flex flex-col items-center gap-2 lg:top-4">
-            {activeDriverRide && (
-              <Link
-                href={`/driver/rides/${activeDriverRide.id}`}
-                className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full bg-[#050412] px-4 py-2 text-xs font-bold text-white shadow-lg ring-1 ring-white/15 transition hover:bg-[#1E293B]"
-              >
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[#22C55E]" />
-                <CarFront className="h-3.5 w-3.5 text-[#8DCCFF]" />
-                <span className="truncate">
-                  {t.liveTrip.activeDriverBanner}:{" "}
-                  {translatePlaceName(activeDriverRide.originName, lang)}{" "}
-                  {routeArrow(lang)}{" "}
-                  {translatePlaceName(activeDriverRide.destName, lang)}
-                </span>
-              </Link>
-            )}
-            {activeBooking && activeBookingId !== activeBooking.id && (
+            {activeDriverRide &&
+              (workspaceMode !== "driver" ||
+                activeDriverRideId !== activeDriverRide.id) && (
+                <button
+                  type="button"
+                  onClick={() => openDriverInDrawer(activeDriverRide.id)}
+                  className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full bg-[#050412] px-4 py-2 text-xs font-bold text-white shadow-lg ring-1 ring-white/15 transition hover:bg-[#1E293B]"
+                >
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#22C55E]" />
+                  <CarFront className="h-3.5 w-3.5 text-[#8DCCFF]" />
+                  <span className="truncate">
+                    {t.liveTrip.activeDriverBanner}:{" "}
+                    {translatePlaceName(activeDriverRide.originName, lang)}{" "}
+                    {routeArrow(lang)}{" "}
+                    {translatePlaceName(activeDriverRide.destName, lang)}
+                  </span>
+                </button>
+              )}
+            {activeBooking &&
+              (workspaceMode !== "trip" ||
+                activeBookingId !== activeBooking.id) && (
               <button
                 type="button"
                 onClick={() => openBookingInDrawer(activeBooking.id)}
@@ -908,11 +1137,39 @@ export function MapHomeWorkspace() {
       </div>
 
       {/* ===================================================================== */}
-      {/* DESKTOP ZONE 3: End Side Panel (w-[360px], docks when ride/trip open) */}
+      {/* DESKTOP ZONE 3: End Side Panel (w-[380px], docks for any active mode) */}
       {/* ===================================================================== */}
-      {(activeBookingId || selectedRideId) && (
-        <aside className="relative z-10 hidden h-full w-[360px] shrink-0 border-s border-[#DCE3EE] bg-white lg:block">
-          {activeBookingId ? (
+      {workspaceMode !== "explore" && (
+        <aside className="relative z-10 hidden h-full w-[380px] shrink-0 border-s border-[#DCE3EE] bg-white lg:block">
+          {workspaceMode === "publish" ? (
+            <PublishRideDrawer
+              originLat={publishOriginLat}
+              originLng={publishOriginLng}
+              destLat={publishDestLat}
+              destLng={publishDestLng}
+              pickMode={publishPickMode}
+              onPickModeChange={setPublishPickMode}
+              onPublished={(rideId) => {
+                fetchRides();
+                openDriverInDrawer(rideId);
+              }}
+              onClose={openExplore}
+            />
+          ) : workspaceMode === "driver" && activeDriverRideId ? (
+            <DriverActiveDrawer
+              rideId={activeDriverRideId}
+              onClose={() => {
+                dismissedActiveRef.current = true;
+                openExplore();
+              }}
+              onLiveUpdate={setDriverLiveData}
+              onFocusPin={(pLat, pLng) => {
+                setLat(pLat);
+                setLng(pLng);
+                setRecenterNonce((n) => n + 1);
+              }}
+            />
+          ) : workspaceMode === "trip" && activeBookingId ? (
             <ActiveTripDrawer
               bookingId={activeBookingId}
               onClose={() => {
@@ -926,11 +1183,22 @@ export function MapHomeWorkspace() {
               }}
               onLiveUpdate={setActiveLiveBooking}
             />
+          ) : workspaceMode === "rides" ? (
+            <MyRidesDrawer
+              onClose={openExplore}
+              onOpenTrip={openBookingInDrawer}
+              onOpenDriver={openDriverInDrawer}
+              onOpenRide={openRideInDrawer}
+              onOpenPublish={openPublishInDrawer}
+            />
           ) : (
             selectedRideId && (
               <RideDetailPanel
                 rideId={selectedRideId}
-                onClose={() => setSelectedRideId(null)}
+                defaultPickupLat={lat}
+                defaultPickupLng={lng}
+                defaultPickupName={pickupLabel}
+                onClose={openExplore}
                 onBooked={(bookingId) => {
                   fetchRides();
                   if (bookingId) openBookingInDrawer(bookingId);
@@ -975,7 +1243,43 @@ export function MapHomeWorkspace() {
             <div className="h-1 w-10 rounded-full bg-[#DCE3EE]" />
           </div>
 
-          {activeBookingId ? (
+          {workspaceMode === "publish" ? (
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <PublishRideDrawer
+                originLat={publishOriginLat}
+                originLng={publishOriginLng}
+                destLat={publishDestLat}
+                destLng={publishDestLng}
+                pickMode={publishPickMode}
+                onPickModeChange={setPublishPickMode}
+                onPublished={(rideId) => {
+                  fetchRides();
+                  openDriverInDrawer(rideId);
+                }}
+                onClose={() => {
+                  openExplore();
+                  setSheetSnap("half");
+                }}
+              />
+            </div>
+          ) : workspaceMode === "driver" && activeDriverRideId ? (
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <DriverActiveDrawer
+                rideId={activeDriverRideId}
+                onClose={() => {
+                  dismissedActiveRef.current = true;
+                  openExplore();
+                  setSheetSnap("half");
+                }}
+                onLiveUpdate={setDriverLiveData}
+                onFocusPin={(pLat, pLng) => {
+                  setLat(pLat);
+                  setLng(pLng);
+                  setRecenterNonce((n) => n + 1);
+                }}
+              />
+            </div>
+          ) : workspaceMode === "trip" && activeBookingId ? (
             <div className="min-h-0 flex-1 overflow-hidden">
               <ActiveTripDrawer
                 bookingId={activeBookingId}
@@ -993,12 +1297,28 @@ export function MapHomeWorkspace() {
                 onLiveUpdate={setActiveLiveBooking}
               />
             </div>
-          ) : selectedRideId ? (
+          ) : workspaceMode === "rides" ? (
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <MyRidesDrawer
+                onClose={() => {
+                  openExplore();
+                  setSheetSnap("half");
+                }}
+                onOpenTrip={openBookingInDrawer}
+                onOpenDriver={openDriverInDrawer}
+                onOpenRide={openRideInDrawer}
+                onOpenPublish={openPublishInDrawer}
+              />
+            </div>
+          ) : workspaceMode === "ride" && selectedRideId ? (
             <div className="min-h-0 flex-1 overflow-hidden">
               <RideDetailPanel
                 rideId={selectedRideId}
+                defaultPickupLat={lat}
+                defaultPickupLng={lng}
+                defaultPickupName={pickupLabel}
                 onClose={() => {
-                  setSelectedRideId(null);
+                  openExplore();
                   setSheetSnap("half");
                 }}
                 onBooked={(bookingId) => {

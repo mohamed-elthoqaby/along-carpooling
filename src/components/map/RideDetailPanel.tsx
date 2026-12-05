@@ -33,6 +33,8 @@ import type { LuggageFitResult, LuggageSizeType } from "@/lib/luggage";
 interface RideDetailData {
   id: string;
   originName: string;
+  originLat?: number;
+  originLng?: number;
   destName: string;
   departureTime: string;
   totalSeats: number;
@@ -72,12 +74,18 @@ const LUGGAGE_TIERS: Array<{ size: LuggageSizeType; units: number }> = [
 
 interface RideDetailPanelProps {
   rideId: string;
+  defaultPickupLat?: number;
+  defaultPickupLng?: number;
+  defaultPickupName?: string;
   onClose: () => void;
   onBooked?: (bookingId?: string) => void;
 }
 
 export function RideDetailPanel({
   rideId,
+  defaultPickupLat,
+  defaultPickupLng,
+  defaultPickupName,
   onClose,
   onBooked,
 }: RideDetailPanelProps) {
@@ -174,6 +182,13 @@ export function RideDetailPanel({
     setMsg("");
     setSubmitting(true);
     try {
+      const finalPickupLat =
+        pickupLat ?? defaultPickupLat ?? ride?.originLat ?? undefined;
+      const finalPickupLng =
+        pickupLng ?? defaultPickupLng ?? ride?.originLng ?? undefined;
+      const finalPickupName =
+        pickupName.trim() || defaultPickupName || ride?.originName || undefined;
+
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -182,8 +197,10 @@ export function RideDetailPanel({
           seatsRequested,
           luggageSize,
           ...(offeredPrice && offeredPrice > 0 ? { offeredPrice } : {}),
-          ...(pickupName.trim() ? { pickupName: pickupName.trim() } : {}),
-          ...(pickupLat != null && pickupLng != null ? { pickupLat, pickupLng } : {}),
+          ...(finalPickupName ? { pickupName: finalPickupName } : {}),
+          ...(finalPickupLat != null && finalPickupLng != null
+            ? { pickupLat: finalPickupLat, pickupLng: finalPickupLng }
+            : {}),
         }),
       });
       const data = await res.json();

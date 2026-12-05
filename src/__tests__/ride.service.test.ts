@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
-import { createRide, findNearbyRides, ServiceError } from "@/services/ride.service";
+import {
+  cancelRide,
+  createRide,
+  findNearbyRides,
+  ServiceError,
+} from "@/services/ride.service";
 import { getH3Index } from "@/lib/h3";
 
 function createMockDb() {
@@ -99,5 +104,35 @@ describe("Ride Service (src/services/ride.service.ts)", () => {
         }),
       })
     );
+  });
+
+  it("cascade-cancels active bookings and standby requests and clears GPS on cancelRide", async () => {
+    const rideUpdate = vi.fn(async ({ data }) => ({ id: "ride-1", ...data }));
+    const bookingUpdateMany = vi.fn(async () => ({ count: 2 }));
+    const standbyUpdateMany = vi.fn(async () => ({ count: 1 }));
+    const db = {
+      $transaction: vi.fn(async (cb) =>
+        cb({
+          ride: {
+            findUnique: vi.fn(async () => ({
+              id: "ride-1",
+              driverId: "driver-1",
+              status: "OPEN",
+            })),
+            update: rideUpdate,
+          },
+          booking: { updateMany: bookingUpdateMany },
+          standbyRequest: { updateMany: standbyUpdateMany },
+        })
+      ),
+    } as unknown as PrismaClient;
+
+    const cancelled = await cancelRide("ride-1", "driver-1", false, db);
+    expect(cancelled.status).toBe("CANCELLED");
+    expect(cancelled.liveLocationSharingEnabled).toBe(false);
+    expect(cancelled.driverLat).toBeNull();
+    expect(cancelled.driverLng).toBeNull();
+    expect(bookingUpdateMany).toHaveBeenCalledTimes(2);
+    expect(standbyUpdateMany).toHaveBeenCalledTimes(1);
   });
 });

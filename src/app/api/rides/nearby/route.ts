@@ -63,7 +63,9 @@ export async function GET(req: NextRequest) {
       sort: sort ?? "earliest",
     });
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, {
+      headers: { "Cache-Control": "no-store, no-cache, must-revalidate" },
+    });
   } catch (error) {
     console.error("Nearby rides error:", error);
     const detail =

@@ -109,5 +109,7 @@ export async function GET(
     },
     pendingOffers,
     confirmedPassengers,
+  }, {
+    headers: { "Cache-Control": "no-store, no-cache, must-revalidate" },
   });
 }

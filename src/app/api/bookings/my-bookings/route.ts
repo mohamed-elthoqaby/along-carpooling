@@ -16,5 +16,8 @@ export async function GET() {
     getPassengerStandby(session.userId),
   ]);
 
-  return NextResponse.json({ bookings, standbyRequests });
+  return NextResponse.json(
+    { bookings, standbyRequests },
+    { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+  );
 }

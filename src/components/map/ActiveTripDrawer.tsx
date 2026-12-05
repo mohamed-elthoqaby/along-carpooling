@@ -146,16 +146,15 @@ export function ActiveTripDrawer({
     setBusy(true);
     setError("");
     try {
-      const res = await fetch(`/api/bookings/${booking.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "CANCELLED" }),
+      const res = await fetch(`/api/bookings/${booking.id}/cancel`, {
+        method: "POST",
       });
       if (!res.ok) {
         const d = await res.json();
         setError(translateApiError(d.error || "Cancel failed", lang));
       } else {
-        await loadLive();
+        setConfirmCancel(false);
+        onResetToExplore();
       }
     } finally {
       setBusy(false);
@@ -571,7 +570,7 @@ export function ActiveTripDrawer({
                 onClick={() => setConfirmCancel(true)}
                 className="w-full rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] py-2.5 text-xs font-bold text-[#DC2626] transition hover:bg-[#FEE2E2] disabled:opacity-50"
               >
-                {lang === "ar" ? "إلغاء الرحلة" : "Cancel Trip"}
+                {lang === "ar" ? "إلغاء الحجز" : "Cancel Booking"}
               </button>
             ) : (
               <div className="space-y-2 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] p-3 text-center">
@@ -719,6 +718,10 @@ export function ActiveTripDrawer({
                 ? lang === "ar"
                   ? "تم إلغاء الرحلة من قِبل السائق"
                   : "Trip cancelled by driver"
+                : booking.status === "CANCELLED"
+                ? lang === "ar"
+                  ? "تم إلغاء الحجز"
+                  : "Booking cancelled"
                 : translateBookingStatus(booking.status, lang)}
             </h3>
             <button

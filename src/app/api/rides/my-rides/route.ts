@@ -9,5 +9,8 @@ export async function GET() {
   }
 
   const rides = await getDriverRides(session.userId);
-  return NextResponse.json({ rides });
+  return NextResponse.json(
+    { rides },
+    { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+  );
 }

@@ -503,7 +503,9 @@ export async function cancelBooking(
   return db.$transaction(async (tx) => {
     const booking = await tx.booking.findUnique({
       where: { id: bookingId },
-      include: { ride: { select: { driverId: true } } },
+      include: {
+        ride: { select: { driverId: true, status: true, totalSeats: true } },
+      },
     });
 
     if (!booking) {
@@ -513,6 +515,18 @@ export async function cancelBooking(
     const isDriver = booking.ride?.driverId === actorId;
     if (!isPassenger && !isDriver) {
       throw new ServiceError("Unauthorized to cancel this booking", 403);
+    }
+    if (booking.ride?.status === RideStatus.COMPLETED) {
+      throw new ServiceError("Cannot cancel a booking on a completed ride", 400);
+    }
+    if (
+      isPassenger &&
+      (booking.pickupStage === "BOARDED" || booking.pickupStage === "COMPLETED")
+    ) {
+      throw new ServiceError(
+        "Cannot cancel after boarding or completing the trip",
+        400
+      );
     }
     if (
       booking.status !== BookingStatus.PENDING &&
@@ -526,17 +540,34 @@ export async function cancelBooking(
 
     if (booking.status === BookingStatus.CONFIRMED) {
       const lockedRide = await lockRideForUpdate(tx, booking.rideId);
-      const updatedRide = await tx.ride.update({
-        where: { id: booking.rideId },
-        data: {
-          availableSeats: {
-            increment: booking.seatsRequested,
+      const maxTotalSeats = booking.ride?.totalSeats;
+      let newAvailable: number;
+
+      if (lockedRide && typeof maxTotalSeats === "number") {
+        const cappedSeats = Math.min(
+          maxTotalSeats,
+          lockedRide.availableSeats + booking.seatsRequested
+        );
+        const updatedRide = await tx.ride.update({
+          where: { id: booking.rideId },
+          data: { availableSeats: cappedSeats },
+        });
+        newAvailable = updatedRide?.availableSeats ?? cappedSeats;
+      } else {
+        const updatedRide = await tx.ride.update({
+          where: { id: booking.rideId },
+          data: {
+            availableSeats: {
+              increment: booking.seatsRequested,
+            },
           },
-        },
-      });
-      const newAvailable =
-        updatedRide?.availableSeats ??
-        (lockedRide ? lockedRide.availableSeats + booking.seatsRequested : booking.seatsRequested);
+        });
+        newAvailable =
+          updatedRide?.availableSeats ??
+          (lockedRide
+            ? lockedRide.availableSeats + booking.seatsRequested
+            : booking.seatsRequested);
+      }
 
       promotedStandby = await promoteNextStandby(tx, booking.rideId, newAvailable);
     }
@@ -553,7 +584,34 @@ export async function cancelBooking(
       },
     });
 
-    return { booking: cancelled, promotedStandby };
+    // Insert a clear system message in the trip's chat room if one exists
+    if (tx.chatRoom?.findFirst && tx.chatMessage?.create) {
+      const room = await tx.chatRoom.findFirst({
+        where: {
+          rideId: booking.rideId,
+          passengerId: booking.passengerId,
+        },
+        select: { id: true },
+      });
+      if (room) {
+        await tx.chatMessage.create({
+          data: {
+            roomId: room.id,
+            senderId: null,
+            isSystem: true,
+            body: isDriver
+              ? "Driver removed this booking from the ride."
+              : "Passenger cancelled their booking.",
+          },
+        });
+      }
+    }
+
+    return {
+      booking: cancelled,
+      promotedStandby,
+      cancelledBy: isDriver ? "DRIVER" : "PASSENGER",
+    };
   });
 }
 

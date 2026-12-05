@@ -84,6 +84,8 @@ export function MyRidesDrawer({
   const [published, setPublished] = useState<PublishedRow[]>([]);
   const [standby, setStandby] = useState<StandbyRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -113,6 +115,21 @@ export function MyRidesDrawer({
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  async function handleCancelBookingFromList(bookingId: string) {
+    setCancellingId(bookingId);
+    try {
+      const res = await fetch(`/api/bookings/${bookingId}/cancel`, {
+        method: "POST",
+      });
+      if (res.ok) {
+        setConfirmCancelId(null);
+        await loadAll();
+      }
+    } finally {
+      setCancellingId(null);
+    }
+  }
 
   const activeBookings = bookings.filter(
     (b) =>
@@ -201,37 +218,69 @@ export function MyRidesDrawer({
             </div>
           ) : (
             activeBookings.map((b) => (
-              <button
+              <div
                 key={b.id}
-                type="button"
-                onClick={() => onOpenTrip(b.id)}
-                className="w-full space-y-1.5 rounded-[14px] border border-[#DCE3EE] bg-white p-3.5 text-start transition hover:border-[#1E90FF]"
+                className="w-full space-y-2 rounded-[14px] border border-[#DCE3EE] bg-white p-3.5 transition hover:border-[#1E90FF]"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF5FF] px-2.5 py-0.5 text-[10px] font-extrabold text-[#1E90FF]">
-                    <Navigation className="h-3 w-3" />
-                    {translateBookingStatus(b.status, lang)}
-                  </span>
-                  <span className="text-xs font-extrabold text-[#1E90FF]">
-                    {formatCurrency(b.totalFare, lang)}
-                  </span>
-                </div>
-                <p className="text-sm font-bold text-[#050412]">
-                  {translatePlaceName(b.ride.originName, lang)}{" "}
-                  {routeArrow(lang)}{" "}
-                  {translatePlaceName(b.ride.destName, lang)}
-                </p>
-                <p className="flex items-center gap-1 text-[11px] text-[#5E6878]">
-                  <Clock className="h-3 w-3" />
-                  {new Date(b.ride.departureTime).toLocaleString(locale, {
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}{" "}
-                  • {b.ride.driver.name}
-                </p>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenTrip(b.id)}
+                  className="w-full space-y-1.5 text-start"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF5FF] px-2.5 py-0.5 text-[10px] font-extrabold text-[#1E90FF]">
+                      <Navigation className="h-3 w-3" />
+                      {translateBookingStatus(b.status, lang)}
+                    </span>
+                    <span className="text-xs font-extrabold text-[#1E90FF]">
+                      {formatCurrency(b.totalFare, lang)}
+                    </span>
+                  </div>
+                  <p className="text-sm font-bold text-[#050412]">
+                    {translatePlaceName(b.ride.originName, lang)}{" "}
+                    {routeArrow(lang)}{" "}
+                    {translatePlaceName(b.ride.destName, lang)}
+                  </p>
+                  <p className="flex items-center gap-1 text-[11px] text-[#5E6878]">
+                    <Clock className="h-3 w-3" />
+                    {new Date(b.ride.departureTime).toLocaleString(locale, {
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}{" "}
+                    • {b.ride.driver.name}
+                  </p>
+                </button>
+
+                {confirmCancelId !== b.id ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmCancelId(b.id)}
+                    className="w-full rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] py-1.5 text-[11px] font-bold text-[#DC2626] hover:bg-[#FEE2E2]"
+                  >
+                    {lang === "ar" ? "إلغاء الحجز" : "Cancel Booking"}
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-1.5 rounded-[10px] bg-[#FEF2F2] p-1.5">
+                    <button
+                      type="button"
+                      disabled={cancellingId === b.id}
+                      onClick={() => handleCancelBookingFromList(b.id)}
+                      className="flex-1 rounded-[8px] bg-[#DC2626] py-1 text-[11px] font-bold text-white disabled:opacity-50"
+                    >
+                      {lang === "ar" ? "تأكيد الإلغاء" : "Confirm Cancel"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmCancelId(null)}
+                      className="flex-1 rounded-[8px] bg-white py-1 text-[11px] font-bold text-[#050412] ring-1 ring-[#DCE3EE]"
+                    >
+                      {lang === "ar" ? "تراجع" : "Back"}
+                    </button>
+                  </div>
+                )}
+              </div>
             ))
           )
         ) : tab === "published" ? (

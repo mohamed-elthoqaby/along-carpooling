@@ -215,7 +215,9 @@ export function MapHomeWorkspace() {
         if (filters.includeFull) params.set("includeFull", "true");
         params.set("sort", filters.sort);
 
-        const res = await fetch(`/api/rides/nearby?${params.toString()}`);
+        const res = await fetch(`/api/rides/nearby?${params.toString()}`, {
+          cache: "no-store",
+        });
         if (res.ok) {
           const data = await res.json();
           setRides(data.rides ?? []);
@@ -377,7 +379,7 @@ export function MapHomeWorkspace() {
           new URLSearchParams(window.location.search).get("mode")
       );
 
-    fetch("/api/bookings/my-bookings")
+    fetch("/api/bookings/my-bookings", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (cancelled || !d?.bookings) return;
@@ -397,7 +399,7 @@ export function MapHomeWorkspace() {
       })
       .catch(() => {});
 
-    fetch("/api/rides/my-rides")
+    fetch("/api/rides/my-rides", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (cancelled || !d?.rides) return;
@@ -1162,6 +1164,12 @@ export function MapHomeWorkspace() {
                 dismissedActiveRef.current = true;
                 openExplore();
               }}
+              onRideCancelled={() => {
+                dismissedActiveRef.current = true;
+                setActiveDriverRide(null);
+                openExplore();
+                fetchRides({ spatial: false });
+              }}
               onLiveUpdate={setDriverLiveData}
               onFocusPin={(pLat, pLng) => {
                 setLat(pLat);
@@ -1270,6 +1278,13 @@ export function MapHomeWorkspace() {
                   dismissedActiveRef.current = true;
                   openExplore();
                   setSheetSnap("half");
+                }}
+                onRideCancelled={() => {
+                  dismissedActiveRef.current = true;
+                  setActiveDriverRide(null);
+                  openExplore();
+                  setSheetSnap("half");
+                  fetchRides({ spatial: false });
                 }}
                 onLiveUpdate={setDriverLiveData}
                 onFocusPin={(pLat, pLng) => {

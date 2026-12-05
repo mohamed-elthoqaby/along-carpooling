@@ -90,6 +90,7 @@ export interface DriverLivePayload {
 interface DriverActiveDrawerProps {
   rideId: string;
   onClose: () => void;
+  onRideCancelled?: () => void;
   onLiveUpdate?: (payload: DriverLivePayload | null) => void;
   onFocusPin?: (lat: number, lng: number) => void;
 }
@@ -97,6 +98,7 @@ interface DriverActiveDrawerProps {
 export function DriverActiveDrawer({
   rideId,
   onClose,
+  onRideCancelled,
   onLiveUpdate,
   onFocusPin,
 }: DriverActiveDrawerProps) {
@@ -374,16 +376,19 @@ export function DriverActiveDrawer({
     setError("");
     try {
       const res = await fetch(`/api/rides/${ride.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "CANCELLED" }),
+        method: "DELETE",
       });
       if (!res.ok) {
         const data = await res.json();
         setError(translateApiError(data.error || "Failed to cancel ride", lang));
       } else {
         setConfirmCancelRide(false);
-        await loadDriverLive();
+        onLiveUpdate?.(null);
+        if (onRideCancelled) {
+          onRideCancelled();
+        } else {
+          await loadDriverLive();
+        }
       }
     } finally {
       setBusyId(null);
@@ -394,14 +399,12 @@ export function DriverActiveDrawer({
     setBusyId(bookingId);
     setError("");
     try {
-      const res = await fetch(`/api/bookings/${bookingId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "CANCELLED" }),
+      const res = await fetch(`/api/bookings/${bookingId}/cancel`, {
+        method: "POST",
       });
       if (!res.ok) {
         const data = await res.json();
-        setError(translateApiError(data.error || "Failed to cancel booking", lang));
+        setError(translateApiError(data.error || "Failed to remove passenger", lang));
       } else {
         setConfirmCancelPaxId(null);
         await loadDriverLive();
@@ -828,7 +831,7 @@ export function DriverActiveDrawer({
                             onClick={() => setConfirmCancelPaxId(p.id)}
                             className="rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-bold text-[#DC2626] hover:bg-[#FEE2E2] disabled:opacity-50"
                           >
-                            {lang === "ar" ? "إلغاء" : "Cancel"}
+                            {lang === "ar" ? "إزالة الراكب" : "Remove Passenger"}
                           </button>
                         )}
                       </div>
@@ -836,8 +839,8 @@ export function DriverActiveDrawer({
                         <div className="flex items-center gap-2 rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] p-2">
                           <span className="flex-1 text-[11px] font-bold text-[#991B1B]">
                             {lang === "ar"
-                              ? "إلغاء حجز هذا الراكب؟"
-                              : "Cancel this passenger's booking?"}
+                              ? "تأكيد إزالة هذا الراكب؟"
+                              : "Confirm removing this passenger?"}
                           </span>
                           <button
                             type="button"

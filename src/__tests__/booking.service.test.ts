@@ -493,4 +493,34 @@ describe("Booking & Standby Engine (src/services/booking.service.ts)", () => {
       data: { availableSeats: { increment: 1 } },
     });
   });
+
+  it("cancelling PENDING or COUNTER_OFFERED booking does NOT restore seats", async () => {
+    for (const st of [BookingStatus.PENDING, BookingStatus.COUNTER_OFFERED]) {
+      const rideUpdate = vi.fn();
+      const db = {
+        $transaction: vi.fn(async (cb) =>
+          cb({
+            booking: {
+              findUnique: vi.fn(async () => ({
+                id: "b-pending",
+                rideId: "ride-1",
+                passengerId: "passenger-1",
+                seatsRequested: 1,
+                status: st,
+                paymentStatus: PaymentStatus.NONE,
+                pickupStage: "WAITING",
+                ride: { driverId: "driver-1", status: RideStatus.OPEN, totalSeats: 3 },
+              })),
+              update: vi.fn(async ({ data }) => ({ id: "b-pending", ...data })),
+            },
+            ride: { update: rideUpdate },
+          })
+        ),
+      } as unknown as PrismaClient;
+
+      const res = await cancelBooking("passenger-1", "b-pending", db);
+      expect(res.booking.status).toBe(BookingStatus.CANCELLED);
+      expect(rideUpdate).not.toHaveBeenCalled();
+    }
+  });
 });

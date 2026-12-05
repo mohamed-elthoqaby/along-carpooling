@@ -156,17 +156,93 @@ export async function createRide(
   });
 }
 
+export async function cancelRide(
+  rideId: string,
+  actorId: string,
+  isAdmin = false,
+  db: PrismaClient = prisma
+) {
+  return db.$transaction(async (tx) => {
+    const ride = await tx.ride.findUnique({ where: { id: rideId } });
+    if (!ride) {
+      throw new ServiceError("Ride not found", 404);
+    }
+    if (!isAdmin && ride.driverId !== actorId) {
+      throw new ServiceError("You are not authorized to cancel this ride", 403);
+    }
+    if (ride.status === RideStatus.COMPLETED) {
+      throw new ServiceError("Completed rides cannot be cancelled", 400);
+    }
+
+    const now = new Date();
+
+    const updatedRide = await tx.ride.update({
+      where: { id: rideId },
+      data: {
+        status: RideStatus.CANCELLED,
+        liveLocationSharingEnabled: false,
+        driverLat: null,
+        driverLng: null,
+        driverHeading: null,
+      },
+    });
+
+    // Cascade-cancel all CONFIRMED bookings (with refund)
+    await tx.booking.updateMany({
+      where: {
+        rideId,
+        status: "CONFIRMED",
+      },
+      data: {
+        status: "CANCELLED",
+        paymentStatus: "REFUNDED",
+        cancelledAt: now,
+      },
+    });
+
+    // Cascade-cancel all PENDING / COUNTER_OFFERED bookings
+    await tx.booking.updateMany({
+      where: {
+        rideId,
+        status: { in: ["PENDING", "COUNTER_OFFERED"] },
+      },
+      data: {
+        status: "CANCELLED",
+        cancelledAt: now,
+      },
+    });
+
+    // Cascade-cancel all active standby requests
+    await tx.standbyRequest.updateMany({
+      where: {
+        rideId,
+        status: { in: ["WAITING", "OFFERED"] },
+      },
+      data: {
+        status: "CANCELLED",
+      },
+    });
+
+    return updatedRide;
+  });
+}
+
 export async function updateRideStatus(
   rideId: string,
   driverId: string,
   status: "COMPLETED" | "CANCELLED",
-  db: PrismaClient = prisma
+  db: PrismaClient = prisma,
+  isAdmin = false
 ) {
+  if (status === "CANCELLED") {
+    return cancelRide(rideId, driverId, isAdmin, db);
+  }
+
   const ride = await db.ride.findUnique({ where: { id: rideId } });
   if (!ride) {
     throw new ServiceError("Ride not found", 404);
   }
-  if (ride.driverId !== driverId) {
+  if (!isAdmin && ride.driverId !== driverId) {
     throw new ServiceError("You are not authorized to update this ride", 403);
   }
   if (ride.status !== RideStatus.OPEN) {

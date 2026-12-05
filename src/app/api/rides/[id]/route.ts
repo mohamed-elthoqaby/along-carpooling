@@ -53,8 +53,17 @@ export async function PATCH(
     }
 
     if (parsed.data.status) {
-      const ride = await updateRideStatus(id, session.userId, parsed.data.status);
-      return NextResponse.json({ ride });
+      const ride = await updateRideStatus(
+        id,
+        session.userId,
+        parsed.data.status,
+        undefined,
+        session.role === "ADMIN"
+      );
+      return NextResponse.json(
+        { ride },
+        { headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     if (typeof parsed.data.liveLocationSharingEnabled === "boolean") {
@@ -84,6 +93,42 @@ export async function PATCH(
     }
     return NextResponse.json(
       { error: "Failed to update ride" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await getCurrentUser();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const { id } = await context.params;
+    const ride = await updateRideStatus(
+      id,
+      session.userId,
+      "CANCELLED",
+      undefined,
+      session.role === "ADMIN"
+    );
+    return NextResponse.json(
+      { ride },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
+    }
+    return NextResponse.json(
+      { error: "Failed to cancel ride" },
       { status: 500 }
     );
   }

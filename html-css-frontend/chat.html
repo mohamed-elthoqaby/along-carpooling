@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Along — محادثات الرحلات</title>
+
+  <!-- استدعاء خط Cairo العربي وخط Plus Jakarta Sans من Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <!-- ربط ملف التنسيقات الرئيسي (Vanilla CSS3) -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ====================================================================
+       شريط التنقل العلوي (<header> + <nav>)
+       ==================================================================== -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="index.html" class="brand-logo" aria-label="Along الرئيسية">
+        <svg width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="#050412" />
+          <path d="M14 35L22.2 14.5C23.1 12.2 26.3 12.2 27.2 14.5L34.5 35" stroke="#1E90FF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M17.5 27.5C21 25 25.5 25 29.5 27.5" stroke="#8DCCFF" stroke-width="3.4" stroke-linecap="round" />
+          <circle cx="34.5" cy="14.5" r="3.6" fill="#1E90FF" />
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name">Along</span>
+          <span class="brand-tagline">شارك رحلتك على طريقتك</span>
+        </span>
+      </a>
+
+      <nav aria-label="القائمة الرئيسية">
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link">الرئيسية</a></li>
+          <li><a href="profile.html#trips" class="nav-link">رحلاتي</a></li>
+          <li><a href="publish.html" class="nav-link">انشر رحلة</a></li>
+          <li>
+            <a href="chat.html" class="nav-link nav-link-with-badge active">
+              المحادثات
+              <span class="nav-badge" aria-label="رسالتان غير مقروءتين">2</span>
+            </a>
+          </li>
+          <li><a href="profile.html" class="nav-link">الملف الشخصي</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="login.html" class="btn btn-secondary btn-sm">تسجيل الدخول</a>
+        <a href="register.html" class="btn btn-primary btn-sm">إنشاء حساب</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       المحتوى الرئيسي لصفحة المحادثات (CSS Grid من عمودين على الكمبيوتر)
+       ==================================================================== -->
+  <main class="main-content">
+    <div class="container">
+
+      <section class="chat-layout" aria-label="محادثات الرحلات">
+        <!-- العمود الأول: قائمة المحادثات مع شارات الرسائل غير المقروءة -->
+        <aside class="chat-sidebar" aria-label="قائمة المحادثات">
+          <div class="chat-sidebar-header">
+            <h1 class="chat-sidebar-title">محادثات الرحلات</h1>
+            <span class="badge badge-primary">3 محادثات</span>
+          </div>
+
+          <ul class="chat-list">
+            <!-- المحادثة النشطة حالياً -->
+            <li>
+              <a href="#active-thread" class="chat-room-link active">
+                <div class="avatar" aria-hidden="true">أح</div>
+                <div class="chat-room-body">
+                  <div class="chat-room-top">
+                    <span class="chat-room-name">أحمد حسن &#10003;</span>
+                    <span class="chat-room-time">10:12 ص</span>
+                  </div>
+                  <p class="chat-room-route">الزقازيق &larr; القاهرة (رمسيس)</p>
+                  <div class="chat-room-bottom">
+                    <p class="chat-room-preview">أنا وصلت أمام البوابة الرئيسية للجامعة</p>
+                  </div>
+                </div>
+              </a>
+            </li>
+
+            <!-- محادثة بها رسالتان غير مقروءتان -->
+            <li>
+              <a href="#active-thread" class="chat-room-link unread">
+                <div class="avatar" aria-hidden="true">عس</div>
+                <div class="chat-room-body">
+                  <div class="chat-room-top">
+                    <span class="chat-room-name">عمر السيد &#10003;</span>
+                    <span class="chat-room-time">09:45 ص</span>
+                  </div>
+                  <p class="chat-room-route">القاهرة الجديدة &larr; القرية الذكية</p>
+                  <div class="chat-room-bottom">
+                    <p class="chat-room-preview">ممكن أعدي عليك عند بوابة التجمع الخامس؟</p>
+                    <span class="unread-badge" aria-label="رسالتان غير مقروءتين">2</span>
+                  </div>
+                </div>
+              </a>
+            </li>
+
+            <!-- محادثة مقروءة -->
+            <li>
+              <a href="#active-thread" class="chat-room-link">
+                <div class="avatar" aria-hidden="true">مح</div>
+                <div class="chat-room-body">
+                  <div class="chat-room-top">
+                    <span class="chat-room-name">محمود طارق</span>
+                    <span class="chat-room-time">أمس</span>
+                  </div>
+                  <p class="chat-room-route">الإسكندرية &larr; القاهرة (المعادي)</p>
+                  <div class="chat-room-bottom">
+                    <p class="chat-room-preview">شكراً جزيلاً على الرحلة الممتازة!</p>
+                  </div>
+                </div>
+              </a>
+            </li>
+          </ul>
+        </aside>
+
+        <!-- العمود الثاني: نافذة الرسائل النشطة ونموذج الإرسال -->
+        <section id="active-thread" class="chat-thread" aria-label="المحادثة النشطة">
+          <!-- رأس المحادثة النشطة -->
+          <header class="chat-thread-header">
+            <div class="chat-thread-user">
+              <div class="avatar" aria-hidden="true">أح</div>
+              <div>
+                <h2>أحمد حسن <span class="badge badge-primary">هوية موثّقة</span></h2>
+                <p class="chat-thread-sub">الزقازيق (بوابة الجامعة) &larr; القاهرة (ميدان رمسيس) &bull; 95 ج.م</p>
+              </div>
+            </div>
+            <a href="ride-details.html" class="btn btn-secondary btn-sm">تفاصيل الرحلة</a>
+          </header>
+
+          <!-- منطقة فقاعات الرسائل -->
+          <div class="chat-messages">
+            <span class="msg-system">تم تأكيد الحجز وفتح محادثة الرحلة</span>
+
+            <div class="msg-row msg-row-other">
+              <div class="msg-bubble">
+                <p>أهلاً بك! التحرك الساعة 10:00 صباحاً بالضبط من أمام البوابة الرئيسية لجامعة الزقازيق.</p>
+                <span class="msg-time">09:30 ص</span>
+              </div>
+            </div>
+
+            <div class="msg-row msg-row-mine">
+              <div class="msg-bubble">
+                <p>تمام يا كابتن أحمد، معايا شنطة ظهر صغيرة وهكون موجود قبل الميعاد بـ 10 دقائق.</p>
+                <span class="msg-time">09:34 ص</span>
+              </div>
+            </div>
+
+            <div class="msg-row msg-row-other">
+              <div class="msg-bubble">
+                <p>أنا وصلت أمام البوابة الرئيسية للجامعة، العربية هيونداي إلنترا فضي رقم (ر ع ب 4821).</p>
+                <span class="msg-time">10:12 ص</span>
+              </div>
+            </div>
+
+            <div class="msg-row msg-row-mine">
+              <div class="msg-bubble">
+                <p>أنا جاي حالاً خلال دقيقتين!</p>
+                <span class="msg-time">10:13 ص</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- نموذج إرسال رسالة جديدة -->
+          <form class="chat-composer" action="chat.html" method="get">
+            <label for="chat-message-input" class="visually-hidden">اكتب رسالتك</label>
+            <input
+              type="text"
+              id="chat-message-input"
+              name="message"
+              class="form-control chat-input"
+              placeholder="اكتب رسالتك للسائق هنا..."
+              required
+            >
+            <button type="submit" class="btn btn-primary btn-sm">إرسال</button>
+          </form>
+        </section>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ====================================================================
+       تذييل الصفحة السفلي (<footer>)
+       ==================================================================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 <strong>Along لمشاركة الرحلات</strong> &mdash; شارك رحلتك على طريقتك.</p>
+      <ul class="footer-links">
+        <li><a href="index.html">الرئيسية</a></li>
+        <li><a href="publish.html">انشر رحلة</a></li>
+        <li><a href="chat.html">المحادثات</a></li>
+        <li><a href="profile.html">الملف الشخصي</a></li>
+        <li><a href="login.html">تسجيل الدخول</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <!-- شريط التنقل الزجاجي العائم للموبايل (يظهر على الشاشات <= 768px) -->
+  <div class="mobile-glass-dock-wrap">
+    <nav class="mobile-glass-dock" aria-label="شريط التنقل السريع">
+      <a href="index.html" class="dock-item" aria-label="الرئيسية">&#128205;</a>
+      <a href="profile.html#trips" class="dock-item" aria-label="رحلاتي">&#128197;</a>
+      <a href="publish.html" class="dock-item dock-publish" aria-label="انشر رحلة">+</a>
+      <a href="chat.html" class="dock-item active" aria-label="المحادثات">&#128172;<span class="dock-badge">2</span></a>
+      <a href="profile.html" class="dock-item" aria-label="الملف الشخصي">&#128100;</a>
+    </nav>
+  </div>
+
+</body>
+</html>

@@ -1449,3 +1449,328 @@ textarea.form-control {
     color: var(--canvas);
   }
 }
+
+/* ==========================================================================
+   13. شارات الرسائل غير المقروءة + صندوق اقتراح السعر (التفاوض)
+   ========================================================================== */
+.nav-link-with-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 6px;
+  border-radius: 9999px;
+  background-color: var(--danger);
+  color: var(--canvas);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.dock-item {
+  position: relative;
+}
+
+.dock-badge {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 4px;
+  border-radius: 9999px;
+  background-color: var(--danger);
+  color: var(--canvas);
+  font-size: 0.65rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* صندوق السعر المقترح للتفاوض في صفحة تفاصيل الرحلة */
+.fare-offer-box {
+  background-color: var(--info-bg);
+  border: 1.5px solid var(--sky);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.fare-offer-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-block-start: 4px;
+}
+
+/* ==========================================================================
+   14. صفحة المحادثات (chat.html) — تخطيط من عمودين على الكمبيوتر وعمود واحد على الجوال
+   ========================================================================== */
+.chat-layout {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  background-color: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  min-height: 620px;
+}
+
+/* القائمة الجانبية للمحادثات */
+.chat-sidebar {
+  display: flex;
+  flex-direction: column;
+  border-inline-end: 1px solid var(--border);
+  background-color: var(--canvas);
+}
+
+.chat-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.chat-sidebar-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.chat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.chat-room-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--surface);
+  color: inherit;
+  transition: background-color 0.15s ease;
+}
+
+.chat-room-link:hover {
+  background-color: var(--page-bg);
+}
+
+.chat-room-link.active {
+  background-color: var(--info-bg);
+  border-inline-start: 3px solid var(--primary);
+}
+
+.chat-room-link.unread {
+  background-color: #F0F7FF;
+}
+
+.chat-room-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-room-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-room-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.chat-room-link.unread .chat-room-name,
+.chat-room-link.unread .chat-room-preview {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.chat-room-time {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.chat-room-route {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-block-start: 2px;
+}
+
+.chat-room-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-start: 3px;
+}
+
+.chat-room-preview {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.unread-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 6px;
+  border-radius: 9999px;
+  background-color: var(--primary);
+  color: var(--canvas);
+  font-size: 0.72rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* نافذة المحادثة النشطة */
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--page-bg);
+}
+
+.chat-thread-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  background-color: var(--canvas);
+  border-bottom: 1px solid var(--border);
+}
+
+.chat-thread-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.chat-thread-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.chat-messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.msg-system {
+  align-self: center;
+  background-color: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 5px 14px;
+  border-radius: 9999px;
+}
+
+.msg-row {
+  display: flex;
+}
+
+.msg-row-mine {
+  justify-content: flex-start; /* في RTL بداية السطر هي اليمين (رسائلي) */
+}
+
+.msg-row-other {
+  justify-content: flex-end; /* في RTL نهاية السطر هي اليسار (رسائل الطرف الآخر) */
+}
+
+.msg-bubble {
+  max-width: 72%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  box-shadow: var(--shadow-card);
+}
+
+.msg-row-mine .msg-bubble {
+  background-color: var(--primary);
+  color: var(--canvas);
+  border-start-start-radius: 4px;
+}
+
+.msg-row-other .msg-bubble {
+  background-color: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-end-end-radius: 4px;
+}
+
+.msg-time {
+  display: block;
+  margin-block-start: 4px;
+  font-size: 0.7rem;
+  opacity: 0.78;
+}
+
+.chat-composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background-color: var(--canvas);
+  border-top: 1px solid var(--border);
+}
+
+/* إخفاء نصي بصرياً مع إبقائه مقروءاً لقارئات الشاشة (Accessibility) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.chat-input {
+  flex: 1;
+  border-radius: 9999px;
+}
+
+/* استجابة صفحة المحادثات والشريط السفلي على شاشات الجوال */
+@media (max-width: 768px) {
+  .chat-layout {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .chat-sidebar {
+    border-inline-end: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .msg-bubble {
+    max-width: 86%;
+  }
+}

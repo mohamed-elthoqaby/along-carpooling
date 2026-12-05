@@ -38,6 +38,12 @@
           <li><a href="index.html" class="nav-link active">الرئيسية</a></li>
           <li><a href="profile.html#trips" class="nav-link">رحلاتي</a></li>
           <li><a href="publish.html" class="nav-link">انشر رحلة</a></li>
+          <li>
+            <a href="chat.html" class="nav-link nav-link-with-badge">
+              المحادثات
+              <span class="nav-badge" aria-label="رسالتان غير مقروءتين">2</span>
+            </a>
+          </li>
           <li><a href="profile.html" class="nav-link">الملف الشخصي</a></li>
         </ul>
       </nav>
@@ -216,6 +222,23 @@
               <span class="fit-chip-over">تتجاوز سعة الشنطة (&gt;100%)</span>
             </div>
 
+            <!-- اقتراح سعر للرحلة (التفاوض مع السائق) -->
+            <div class="form-group fare-offer-box">
+              <label for="offered-price" class="field-label">السعر المقترح للتفاوض (ج.م / للمقعد)</label>
+              <input
+                type="number"
+                id="offered-price"
+                name="offeredPrice"
+                class="form-control"
+                value="95"
+                min="20"
+                max="500"
+                step="5"
+                required
+              >
+              <p class="fare-offer-hint">سعر السائق الأساسي 95 ج.م — يمكنك اقتراح سعر مناسب ليراجعه السائق.</p>
+            </div>
+
             <!-- ملاحظة اختيارية للسائق -->
             <div class="form-group">
               <label for="pickup-note" class="field-label">ملاحظة للسائق عند نقطة الالتقاء (اختياري)</label>
@@ -275,7 +298,7 @@
       <a href="index.html" class="dock-item" aria-label="الرئيسية">&#128205;</a>
       <a href="profile.html#trips" class="dock-item" aria-label="رحلاتي">&#128197;</a>
       <a href="publish.html" class="dock-item dock-publish" aria-label="انشر رحلة">+</a>
-      <a href="ride-details.html" class="dock-item active" aria-label="التفاصيل والمحادثة">&#128172;</a>
+      <a href="chat.html" class="dock-item" aria-label="المحادثات">&#128172;<span class="dock-badge">2</span></a>
       <a href="profile.html" class="dock-item" aria-label="الملف الشخصي">&#128100;</a>
     </nav>
   </div>

@@ -73,7 +73,7 @@ const LUGGAGE_TIERS: Array<{ size: LuggageSizeType; units: number }> = [
 interface RideDetailPanelProps {
   rideId: string;
   onClose: () => void;
-  onBooked?: () => void;
+  onBooked?: (bookingId?: string) => void;
 }
 
 export function RideDetailPanel({
@@ -195,8 +195,7 @@ export function RideDetailPanel({
         setErr(translateApiError(data.error || "Booking failed", lang));
         return;
       }
-      onBooked?.();
-      router.push(`/trips/${data.booking.id}`);
+      onBooked?.(data.booking.id);
     } finally {
       setSubmitting(false);
     }

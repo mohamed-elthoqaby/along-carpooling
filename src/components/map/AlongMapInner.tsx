@@ -12,6 +12,7 @@ export interface MapPointItem {
   label: string;
   priceLabel?: string;
   selected?: boolean;
+  pulse?: boolean;
   kind?: "ride" | "center" | "origin" | "dest" | "car" | "offer" | "passenger";
   onClick?: () => void;
 }
@@ -34,6 +35,7 @@ export interface AlongMapProps {
   heightClass?: string;
   borderless?: boolean;
   showControls?: boolean;
+  routeBottomPadding?: number;
 }
 
 const VECTOR_STYLES = {
@@ -160,7 +162,8 @@ function createCarMarkerElement(label: string): HTMLDivElement {
 
 function createSpotPinElement(
   label: string,
-  bgColor: string
+  bgColor: string,
+  pulse = false
 ): HTMLDivElement {
   const wrap = document.createElement("div");
   wrap.style.display = "flex";
@@ -168,13 +171,32 @@ function createSpotPinElement(
   wrap.style.alignItems = "center";
   wrap.style.pointerEvents = "none";
 
+  const dotWrap = document.createElement("div");
+  dotWrap.style.position = "relative";
+  dotWrap.style.display = "flex";
+  dotWrap.style.alignItems = "center";
+  dotWrap.style.justifyContent = "center";
+
+  if (pulse) {
+    const halo = document.createElement("div");
+    halo.className = "animate-ping";
+    halo.style.position = "absolute";
+    halo.style.width = "32px";
+    halo.style.height = "32px";
+    halo.style.borderRadius = "9999px";
+    halo.style.background = "rgba(30, 144, 255, 0.45)";
+    dotWrap.appendChild(halo);
+  }
+
   const dot = document.createElement("div");
+  dot.style.position = "relative";
   dot.style.width = "16px";
   dot.style.height = "16px";
   dot.style.borderRadius = "9999px";
   dot.style.background = bgColor;
   dot.style.border = "3px solid #FFFFFF";
   dot.style.boxShadow = "0 3px 10px rgba(5,4,18,0.3)";
+  dotWrap.appendChild(dot);
 
   const tag = document.createElement("span");
   tag.textContent = label;
@@ -188,7 +210,7 @@ function createSpotPinElement(
   tag.style.whiteSpace = "nowrap";
   tag.style.boxShadow = "0 2px 6px rgba(5,4,18,0.25)";
 
-  wrap.appendChild(dot);
+  wrap.appendChild(dotWrap);
   wrap.appendChild(tag);
   return wrap;
 }
@@ -201,6 +223,7 @@ const AlongMapInner = memo(function AlongMapInner({
   selectedRoute = null,
   onMapClick,
   showControls = true,
+  routeBottomPadding = 80,
 }: AlongMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -473,7 +496,7 @@ const AlongMapInner = memo(function AlongMapInner({
             bounds.extend([lng, lat]);
           }
           mapRef.current.fitBounds(bounds, {
-            padding: { top: 80, bottom: 80, left: 56, right: 56 },
+            padding: { top: 80, bottom: routeBottomPadding, left: 56, right: 56 },
             duration: 500,
             maxZoom: 13,
           });
@@ -563,7 +586,7 @@ const AlongMapInner = memo(function AlongMapInner({
           .addTo(map);
         markersRef.current.push(marker);
       } else if (p.kind === "passenger") {
-        const el = createSpotPinElement(p.label, "#16A34A");
+        const el = createSpotPinElement(p.label, "#16A34A", Boolean(p.pulse));
         const marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
           .setLngLat([p.lng, p.lat])
           .addTo(map);

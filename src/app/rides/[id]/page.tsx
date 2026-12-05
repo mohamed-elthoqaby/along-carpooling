@@ -215,7 +215,7 @@ function RideDetailsContent() {
         setBookingErr(translateApiError(data.error || "Booking failed", lang));
         return;
       }
-      router.push(`/trips/${data.booking.id}`);
+      router.push(`/?bookingId=${data.booking.id}`);
     } catch {
       setBookingErr(t.rideDetail.networkErr);
     } finally {

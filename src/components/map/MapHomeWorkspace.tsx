@@ -27,6 +27,10 @@ import {
 import { RideCard, RideCardData } from "@/components/ui/RideCard";
 import { FilterSheet, FilterState } from "@/components/ui/FilterSheet";
 import { RideDetailPanel } from "@/components/map/RideDetailPanel";
+import {
+  ActiveTripDrawer,
+  LiveBookingData,
+} from "@/components/map/ActiveTripDrawer";
 import { useAppShell } from "@/components/shell/AppShell";
 import { useDirection } from "@/components/shell/DirectionContext";
 import {
@@ -103,6 +107,10 @@ export function MapHomeWorkspace() {
   const [rides, setRides] = useState<NearbyRide[]>([]);
   const [savedSearches, setSavedSearches] = useState<SavedRoute[]>([]);
   const [selectedRideId, setSelectedRideId] = useState<string | null>(null);
+  const [activeBookingId, setActiveBookingId] = useState<string | null>(null);
+  const [activeLiveBooking, setActiveLiveBooking] =
+    useState<LiveBookingData | null>(null);
+  const dismissedActiveRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [activeBooking, setActiveBooking] = useState<{
     id: string;
@@ -198,7 +206,36 @@ export function MapHomeWorkspace() {
     [originQuery, destQuery, useSpatialFilter, lat, lng, ringSize, date, filters]
   );
 
+  const openBookingInDrawer = useCallback((bookingId: string) => {
+    dismissedActiveRef.current = false;
+    setSelectedRideId(null);
+    setActiveBookingId(bookingId);
+    setSheetSnap("half");
+    if (typeof window !== "undefined") {
+      const nextUrl = `/?bookingId=${encodeURIComponent(bookingId)}`;
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, []);
+
+  const closeBookingDrawer = useCallback((clearActiveBookingState = false) => {
+    setActiveBookingId(null);
+    setActiveLiveBooking(null);
+    if (clearActiveBookingState) {
+      setActiveBooking(null);
+    }
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", "/");
+    }
+  }, []);
+
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const urlBookingId = params.get("bookingId");
+      if (urlBookingId) {
+        openBookingInDrawer(urlBookingId);
+      }
+    }
     fetchRides({ spatial: false });
     fetch("/api/saved-searches")
       .then((r) => (r.ok ? r.json() : { savedSearches: [] }))
@@ -228,6 +265,14 @@ export function MapHomeWorkspace() {
             b.ride?.status === "OPEN"
         );
         setActiveBooking(found ?? null);
+        if (
+          found &&
+          !dismissedActiveRef.current &&
+          typeof window !== "undefined" &&
+          !new URLSearchParams(window.location.search).get("bookingId")
+        ) {
+          openBookingInDrawer(found.id);
+        }
       })
       .catch(() => {});
 
@@ -437,17 +482,18 @@ export function MapHomeWorkspace() {
       return;
     }
 
-    // Snap to closest detent (keep at least 'half' when viewing a selected ride)
-    const candidates: Array<{ snap: SheetSnap; px: number }> = selectedRideId
-      ? [
-          { snap: "expanded", px: getSnapOffsetPx("expanded", vh) },
-          { snap: "half", px: getSnapOffsetPx("half", vh) },
-        ]
-      : [
-          { snap: "expanded", px: getSnapOffsetPx("expanded", vh) },
-          { snap: "half", px: getSnapOffsetPx("half", vh) },
-          { snap: "collapsed", px: getSnapOffsetPx("collapsed", vh) },
-        ];
+    // Snap to closest detent (allow collapsing to peek at map when viewing live trip)
+    const candidates: Array<{ snap: SheetSnap; px: number }> =
+      selectedRideId && !activeBookingId
+        ? [
+            { snap: "expanded", px: getSnapOffsetPx("expanded", vh) },
+            { snap: "half", px: getSnapOffsetPx("half", vh) },
+          ]
+        : [
+            { snap: "expanded", px: getSnapOffsetPx("expanded", vh) },
+            { snap: "half", px: getSnapOffsetPx("half", vh) },
+            { snap: "collapsed", px: getSnapOffsetPx("collapsed", vh) },
+          ];
     let best = candidates[0];
     for (const c of candidates) {
       if (
@@ -469,8 +515,36 @@ export function MapHomeWorkspace() {
   // Memoize map props so bottom sheet state changes NEVER re-render AlongMap
   const mapCenter = useMemo<[number, number]>(() => [lat, lng], [lat, lng]);
 
-  const points = useMemo<MapPointItem[]>(
-    () => [
+  const points = useMemo<MapPointItem[]>(() => {
+    if (activeBookingId && activeLiveBooking) {
+      const livePts: MapPointItem[] = [
+        {
+          id: "active-trip-pickup",
+          lat: activeLiveBooking.pickupLat ?? activeLiveBooking.ride.originLat,
+          lng: activeLiveBooking.pickupLng ?? activeLiveBooking.ride.originLng,
+          label: activeLiveBooking.pickupName || t.liveTrip.myPickupPin,
+          kind: "passenger",
+          pulse:
+            activeLiveBooking.status === "PENDING" ||
+            activeLiveBooking.status === "COUNTER_OFFERED",
+        },
+      ];
+      if (
+        activeLiveBooking.ride.driverLat != null &&
+        activeLiveBooking.ride.driverLng != null
+      ) {
+        livePts.push({
+          id: "active-trip-driver-car",
+          lat: activeLiveBooking.ride.driverLat,
+          lng: activeLiveBooking.ride.driverLng,
+          label: t.liveTrip.liveMapCarLabel,
+          kind: "car",
+        });
+      }
+      return livePts;
+    }
+
+    return [
       {
         id: "pickup-center",
         lat,
@@ -488,13 +562,32 @@ export function MapHomeWorkspace() {
         kind: "ride" as const,
         onClick: () => selectRide(r),
       })),
-    ],
-    [lat, lng, isUserGps, rides, selectedRideId, selectRide, lang]
-  );
+    ];
+  }, [
+    activeBookingId,
+    activeLiveBooking,
+    lat,
+    lng,
+    isUserGps,
+    rides,
+    selectedRideId,
+    selectRide,
+    lang,
+    t.liveTrip.myPickupPin,
+    t.liveTrip.liveMapCarLabel,
+  ]);
 
   const selectedRoute = useMemo<RouteArcItem | null>(
     () =>
-      selectedRide
+      activeBookingId && activeLiveBooking
+        ? {
+            id: activeLiveBooking.ride.id,
+            originLat: activeLiveBooking.ride.originLat,
+            originLng: activeLiveBooking.ride.originLng,
+            destLat: activeLiveBooking.ride.destLat,
+            destLng: activeLiveBooking.ride.destLng,
+          }
+        : selectedRide
         ? {
             id: selectedRide.id,
             originLat: selectedRide.originLat,
@@ -503,7 +596,7 @@ export function MapHomeWorkspace() {
             destLng: selectedRide.destLng,
           }
         : null,
-    [selectedRide]
+    [activeBookingId, activeLiveBooking, selectedRide]
   );
 
   const quickRoutes =
@@ -676,6 +769,13 @@ export function MapHomeWorkspace() {
           points={points}
           selectedRoute={selectedRoute}
           onMapClick={handleMapClick}
+          routeBottomPadding={
+            activeBookingId &&
+            typeof window !== "undefined" &&
+            window.innerWidth < 1024
+              ? 320
+              : 80
+          }
           borderless
         />
 
@@ -773,9 +873,10 @@ export function MapHomeWorkspace() {
                 </span>
               </Link>
             )}
-            {activeBooking && (
-              <Link
-                href={`/trips/${activeBooking.id}`}
+            {activeBooking && activeBookingId !== activeBooking.id && (
+              <button
+                type="button"
+                onClick={() => openBookingInDrawer(activeBooking.id)}
                 className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full bg-[#1E90FF] px-4 py-2 text-xs font-bold text-white shadow-lg ring-1 ring-white/20 transition hover:bg-[#1878D8]"
               >
                 <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
@@ -786,7 +887,7 @@ export function MapHomeWorkspace() {
                   {routeArrow(lang)}{" "}
                   {translatePlaceName(activeBooking.ride.destName, lang)}
                 </span>
-              </Link>
+              </button>
             )}
           </div>
         )}
@@ -807,15 +908,36 @@ export function MapHomeWorkspace() {
       </div>
 
       {/* ===================================================================== */}
-      {/* DESKTOP ZONE 3: End Side Panel (w-[360px], docks when ride selected)  */}
+      {/* DESKTOP ZONE 3: End Side Panel (w-[360px], docks when ride/trip open) */}
       {/* ===================================================================== */}
-      {selectedRideId && (
+      {(activeBookingId || selectedRideId) && (
         <aside className="relative z-10 hidden h-full w-[360px] shrink-0 border-s border-[#DCE3EE] bg-white lg:block">
-          <RideDetailPanel
-            rideId={selectedRideId}
-            onClose={() => setSelectedRideId(null)}
-            onBooked={() => fetchRides()}
-          />
+          {activeBookingId ? (
+            <ActiveTripDrawer
+              bookingId={activeBookingId}
+              onClose={() => {
+                dismissedActiveRef.current = true;
+                closeBookingDrawer(false);
+              }}
+              onResetToExplore={() => {
+                dismissedActiveRef.current = true;
+                closeBookingDrawer(true);
+                fetchRides();
+              }}
+              onLiveUpdate={setActiveLiveBooking}
+            />
+          ) : (
+            selectedRideId && (
+              <RideDetailPanel
+                rideId={selectedRideId}
+                onClose={() => setSelectedRideId(null)}
+                onBooked={(bookingId) => {
+                  fetchRides();
+                  if (bookingId) openBookingInDrawer(bookingId);
+                }}
+              />
+            )
+          )}
         </aside>
       )}
 
@@ -853,7 +975,25 @@ export function MapHomeWorkspace() {
             <div className="h-1 w-10 rounded-full bg-[#DCE3EE]" />
           </div>
 
-          {selectedRideId ? (
+          {activeBookingId ? (
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <ActiveTripDrawer
+                bookingId={activeBookingId}
+                onClose={() => {
+                  dismissedActiveRef.current = true;
+                  closeBookingDrawer(false);
+                  setSheetSnap("half");
+                }}
+                onResetToExplore={() => {
+                  dismissedActiveRef.current = true;
+                  closeBookingDrawer(true);
+                  setSheetSnap("half");
+                  fetchRides();
+                }}
+                onLiveUpdate={setActiveLiveBooking}
+              />
+            </div>
+          ) : selectedRideId ? (
             <div className="min-h-0 flex-1 overflow-hidden">
               <RideDetailPanel
                 rideId={selectedRideId}
@@ -861,7 +1001,10 @@ export function MapHomeWorkspace() {
                   setSelectedRideId(null);
                   setSheetSnap("half");
                 }}
-                onBooked={() => fetchRides()}
+                onBooked={(bookingId) => {
+                  fetchRides();
+                  if (bookingId) openBookingInDrawer(bookingId);
+                }}
               />
             </div>
           ) : (

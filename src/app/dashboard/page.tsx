@@ -435,7 +435,7 @@ export default function YourRidesDashboardPage() {
                         b.status === "PENDING" ||
                         b.status === "COUNTER_OFFERED") && (
                         <Link
-                          href={`/trips/${b.id}`}
+                          href={`/?bookingId=${b.id}`}
                           className="along-btn-primary inline-flex items-center gap-1 px-3.5 py-2 text-xs"
                         >
                           {lang === "ar" ? "الرحلة المباشرة" : "Live Trip"}

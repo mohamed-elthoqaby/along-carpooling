@@ -82,9 +82,15 @@ function ChatWorkspaceInner() {
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
+  const [viewportStyle, setViewportStyle] = useState<{
+    height: number;
+    top: number;
+  } | null>(null);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const prevMsgCountRef = useRef(0);
+  const baseViewportHeightRef = useRef<number>(0);
 
   const loadRooms = useCallback(
     async (allowDesktopAutoSelect = false) => {
@@ -191,6 +197,69 @@ function ChatWorkspaceInner() {
     }
     prevMsgCountRef.current = messages.length;
   }, [messages.length]);
+
+  // Bind mobile active chat overlay to window.visualViewport so soft keyboard
+  // never pushes header/messages off-screen
+  useEffect(() => {
+    if (typeof window === "undefined" || !selectedRoomId) {
+      setViewportStyle(null);
+      setKeyboardOpen(false);
+      return;
+    }
+
+    const isMobile = () => window.innerWidth < 1024;
+    if (!isMobile()) {
+      setViewportStyle(null);
+      setKeyboardOpen(false);
+      return;
+    }
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    baseViewportHeightRef.current =
+      window.visualViewport?.height ?? window.innerHeight;
+
+    const updateViewport = () => {
+      if (!isMobile()) {
+        setViewportStyle(null);
+        setKeyboardOpen(false);
+        return;
+      }
+      const vv = window.visualViewport;
+      if (!vv) return;
+      const height = Math.round(vv.height);
+      const top = Math.round(vv.offsetTop);
+      setViewportStyle({ height, top });
+
+      if (height > baseViewportHeightRef.current) {
+        baseViewportHeightRef.current = height;
+      }
+      const kbOpen = baseViewportHeightRef.current - height > 120;
+      setKeyboardOpen(kbOpen);
+
+      if (kbOpen) {
+        window.scrollTo(0, 0);
+        requestAnimationFrame(() => {
+          messagesEndRef.current?.scrollIntoView({
+            behavior: "auto",
+            block: "end",
+          });
+        });
+      }
+    };
+
+    updateViewport();
+    window.visualViewport?.addEventListener("resize", updateViewport);
+    window.visualViewport?.addEventListener("scroll", updateViewport);
+    window.addEventListener("resize", updateViewport);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.visualViewport?.removeEventListener("resize", updateViewport);
+      window.visualViewport?.removeEventListener("scroll", updateViewport);
+      window.removeEventListener("resize", updateViewport);
+    };
+  }, [selectedRoomId]);
 
   function handleSelectRoom(roomId: string) {
     setSelectedRoomId(roomId);
@@ -388,7 +457,17 @@ function ChatWorkspaceInner() {
       {/* Desktop: flex-1 h-full docked beside sidebar                        */}
       {/* =================================================================== */}
       {selectedRoomId && activeRoom && activeOther ? (
-        <section className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col bg-[#F8FAFC] lg:static lg:z-auto lg:h-full lg:flex-1">
+        <section
+          style={
+            viewportStyle
+              ? {
+                  height: `${viewportStyle.height}px`,
+                  top: `${viewportStyle.top}px`,
+                }
+              : undefined
+          }
+          className="fixed inset-x-0 top-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F8FAFC] lg:static lg:z-auto lg:h-full lg:flex-1"
+        >
           {/* Sticky Thread Header */}
           <header className="flex shrink-0 items-center gap-3 border-b border-[#DCE3EE] bg-white px-4 py-3 shadow-xs lg:px-6">
             <button
@@ -427,7 +506,7 @@ function ChatWorkspaceInner() {
           </header>
 
           {/* Scrollable Messages Area */}
-          <div className="no-scrollbar flex-1 space-y-3 overflow-y-auto px-4 py-4 lg:px-6">
+          <div className="no-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 lg:px-6">
             {loadingMessages && messages.length === 0 ? (
               <p className="py-8 text-center text-xs text-[#5E6878]">
                 {t.liveTrip.loading}
@@ -487,12 +566,27 @@ function ChatWorkspaceInner() {
           {/* Sticky Bottom Composer */}
           <form
             onSubmit={handleSend}
-            className="flex shrink-0 items-center gap-2 border-t border-[#DCE3EE] bg-white px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:p-4"
+            className={`flex shrink-0 items-center gap-2 border-t border-[#DCE3EE] bg-white px-4 pt-3 lg:p-4 ${
+              keyboardOpen
+                ? "pb-2.5"
+                : "pb-[max(10px,env(safe-area-inset-bottom))]"
+            }`}
           >
             <input
               type="text"
               value={text}
               onChange={(e) => setText(e.target.value)}
+              onFocus={() => {
+                if (typeof window !== "undefined") {
+                  window.scrollTo(0, 0);
+                  setTimeout(() => {
+                    messagesEndRef.current?.scrollIntoView({
+                      behavior: "auto",
+                      block: "end",
+                    });
+                  }, 120);
+                }
+              }}
               placeholder={
                 lang === "ar" ? "اكتب رسالتك هنا..." : "Type a message..."
               }

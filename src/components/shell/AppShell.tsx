@@ -51,10 +51,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [user, setUser] = useState<ShellUser | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [currentMode, setCurrentMode] = useState<string>("explore");
 
   const isMapHome = pathname === "/";
   const isFullViewportRoute = isMapHome || pathname.startsWith("/chat");
   const hideMobileDock = pathname === "/login" || pathname === "/register";
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncFromUrl = () => {
+      if (window.location.pathname !== "/") {
+        setCurrentMode("explore");
+        return;
+      }
+      const params = new URLSearchParams(window.location.search);
+      const urlMode = params.get("mode");
+      if (urlMode === "rides") setCurrentMode("rides");
+      else if (urlMode === "publish") setCurrentMode("publish");
+      else if (params.get("driverRideId")) setCurrentMode("driver");
+      else if (params.get("bookingId")) setCurrentMode("trip");
+      else if (params.get("rideId")) setCurrentMode("ride");
+      else setCurrentMode("explore");
+    };
+
+    const onModeChange = (ev: Event) => {
+      const mode = (ev as CustomEvent<{ mode?: string }>).detail?.mode;
+      if (mode) setCurrentMode(mode);
+    };
+
+    syncFromUrl();
+    window.addEventListener("along:mode-change", onModeChange);
+    window.addEventListener("along:workspace-mode", onModeChange);
+    window.addEventListener("popstate", syncFromUrl);
+    return () => {
+      window.removeEventListener("along:mode-change", onModeChange);
+      window.removeEventListener("along:workspace-mode", onModeChange);
+      window.removeEventListener("popstate", syncFromUrl);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     let active = true;
@@ -120,12 +154,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
+  const isRidesActive =
+    (pathname === "/" && currentMode === "rides") ||
+    isActive("/rides") ||
+    isActive("/dashboard");
+  const isPublishActive =
+    (pathname === "/" && currentMode === "publish") || isActive("/publish");
+  const isExploreActive =
+    pathname === "/" && currentMode !== "rides" && currentMode !== "publish";
+
   function handleWorkspaceNav(
     e: React.MouseEvent<HTMLAnchorElement>,
     mode: "explore" | "rides" | "publish"
   ) {
     if (pathname === "/") {
       e.preventDefault();
+      setCurrentMode(mode);
       window.dispatchEvent(
         new CustomEvent("along:workspace-mode", { detail: { mode } })
       );
@@ -170,7 +214,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={(e) => handleWorkspaceNav(e, "explore")}
               title={t.nav.explore}
               className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
-                isActive("/")
+                isExploreActive
                   ? "bg-[#EBF5FF] text-[#1E90FF]"
                   : "text-[#5E6878] hover:bg-[#E9EEF5] hover:text-[#050412]"
               }`}
@@ -183,7 +227,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={(e) => handleWorkspaceNav(e, "rides")}
               title={t.nav.yourRides}
               className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
-                isActive("/rides") || isActive("/dashboard")
+                isRidesActive
                   ? "bg-[#EBF5FF] text-[#1E90FF]"
                   : "text-[#5E6878] hover:bg-[#E9EEF5] hover:text-[#050412]"
               }`}
@@ -195,7 +239,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/?mode=publish"
               onClick={(e) => handleWorkspaceNav(e, "publish")}
               title={t.nav.publish}
-              className="my-1 flex h-12 w-12 items-center justify-center rounded-full bg-[#1E90FF] text-white shadow-[0_6px_20px_rgba(30,144,255,0.3)] transition hover:bg-[#1574D6] active:scale-95"
+              className={`my-1 flex h-12 w-12 items-center justify-center rounded-full bg-[#1E90FF] text-white shadow-[0_6px_20px_rgba(30,144,255,0.3)] transition hover:bg-[#1574D6] active:scale-95 ${
+                isPublishActive ? "ring-4 ring-[#1E90FF]/25" : ""
+              }`}
             >
               <Plus className="h-6 w-6" strokeWidth={2.5} />
             </Link>
@@ -362,7 +408,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label={t.nav.explore}
               title={t.nav.explore}
               className={`flex items-center justify-center rounded-full px-3.5 py-2 transition-all active:scale-95 ${
-                isActive("/")
+                isExploreActive
                   ? "bg-[#1E90FF]/14 text-[#1E90FF] ring-1 ring-[#1E90FF]/20"
                   : "text-[#5E6878] hover:text-[#050412]"
               }`}
@@ -377,7 +423,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label={t.nav.yourRides}
               title={t.nav.yourRides}
               className={`flex items-center justify-center rounded-full px-3.5 py-2 transition-all active:scale-95 ${
-                isActive("/rides") || isActive("/dashboard")
+                isRidesActive
                   ? "bg-[#1E90FF]/14 text-[#1E90FF] ring-1 ring-[#1E90FF]/20"
                   : "text-[#5E6878] hover:text-[#050412]"
               }`}
@@ -392,7 +438,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label={t.nav.publish}
               title={t.nav.publish}
               className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1E90FF] text-white shadow-[0_6px_16px_rgba(30,144,255,0.38)] transition-all hover:bg-[#1574D6] active:scale-95 ${
-                isActive("/publish") ? "ring-4 ring-[#1E90FF]/25" : ""
+                isPublishActive ? "ring-4 ring-[#1E90FF]/25" : ""
               }`}
             >
               <Plus className="h-6 w-6" strokeWidth={2.5} />

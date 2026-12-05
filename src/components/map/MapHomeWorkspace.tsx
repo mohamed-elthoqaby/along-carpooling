@@ -235,6 +235,16 @@ export function MapHomeWorkspace() {
     }
   }, []);
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("along:mode-change", {
+          detail: { mode: workspaceMode },
+        })
+      );
+    }
+  }, [workspaceMode]);
+
   const openExplore = useCallback(() => {
     setWorkspaceMode("explore");
     setSelectedRideId(null);
